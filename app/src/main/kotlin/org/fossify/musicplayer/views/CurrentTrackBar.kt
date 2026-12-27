@@ -62,6 +62,7 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         )
         binding.currentTrackControlsCluster.configureGlass(backdrop, accentColor, isDark)
         binding.currentTrackLabel.setTextColor(textColor)
+        binding.currentTrackArtist.setTextColor(textColor)
         binding.currentTrackPrev.applyColorFilter(textColor)
         binding.currentTrackNext.applyColorFilter(textColor)
         binding.currentTrackPlayPause.applyColorFilter(textColor)
@@ -85,13 +86,14 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         }
 
         val artist = if (track.artist.trim().isNotEmpty() && track.artist != MediaStore.UNKNOWN_STRING) {
-            " · ${track.artist}"
+            track.artist
         } else {
             ""
         }
 
-        @SuppressLint("SetTextI18n")
-        binding.currentTrackLabel.text = "${track.title}$artist"
+        binding.currentTrackLabel.text = track.title
+        binding.currentTrackArtist.text = artist
+        binding.currentTrackArtist.beVisibleIf(artist.isNotEmpty())
         val cornerRadius = resources.getDimension(org.fossify.commons.R.dimen.rounded_corner_radius_small).toInt()
         val currentTrackPlaceholder =
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, context.getProperTextColor())

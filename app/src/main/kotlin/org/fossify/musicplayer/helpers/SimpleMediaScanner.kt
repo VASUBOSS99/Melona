@@ -49,7 +49,11 @@ class SimpleMediaScanner(private val context: Application) {
      * triggered in two stages to ensure that the UI is updated as soon as possible.
      */
     @Synchronized
-    fun scan(progress: Boolean = false, callback: ((complete: Boolean) -> Unit)? = null) {
+    fun scan(
+        progress: Boolean = false,
+        forceDeepScan: Boolean = false,
+        callback: ((complete: Boolean) -> Unit)? = null
+    ) {
         onScanComplete = callback
         showProgress = progress
         maybeShowScanProgress()
@@ -62,8 +66,8 @@ class SimpleMediaScanner(private val context: Application) {
         ensureBackgroundThread {
             try {
                 scanMediaStore()
-                if (isQPlus()) {
-                    onScanComplete?.invoke(false)
+                onScanComplete?.invoke(false)
+                if (isQPlus() && (forceDeepScan || newTracks.isEmpty())) {
                     scanFilesManually()
                 }
 
@@ -100,27 +104,29 @@ class SimpleMediaScanner(private val context: Application) {
         mediaStorePaths += newTracks.map { it.path }
         assignGenreToTracks()
 
-        // ignore tracks from excluded folders and tracks with no albums, artists
-        val albumIds = newAlbums.map { it.id }
-        val artistIds = newArtists.map { it.id }
+        // O(1) membership lookups instead of linear list scans for fast startup
+        val albumIds = newAlbums.mapTo(HashSet(newAlbums.size)) { it.id }
+        val artistIds = newArtists.mapTo(HashSet(newArtists.size)) { it.id }
         val excludedFolders = config.excludedFolders
-        val tracksToExclude = mutableSetOf<Track>()
+        val tracksToExclude = HashSet<Track>()
         for (track in newTracks) {
-            if (track.path.getParentPath() in excludedFolders) {
-                tracksToExclude.add(track)
-                continue
-            }
-
-            if (track.albumId !in albumIds || track.artistId !in artistIds) {
+            if (track.path.getParentPath() in excludedFolders ||
+                track.albumId !in albumIds ||
+                track.artistId !in artistIds
+            ) {
                 tracksToExclude.add(track)
             }
         }
 
         newTracks.removeAll(tracksToExclude)
 
-        // update album, track count if any tracks were excluded
+        val tracksByAlbum = newTracks.groupBy { it.albumId }
+        val tracksByArtist = newTracks.groupBy { it.artistId }
+        val tracksByGenre = newTracks.groupBy { it.genreId }
+        val albumsByArtistMap = newAlbums.groupBy { it.artistId }
+
         for (album in newAlbums) {
-            val tracksInAlbum = newTracks.filter { it.albumId == album.id }
+            val tracksInAlbum = tracksByAlbum[album.id].orEmpty()
             album.trackCnt = tracksInAlbum.size
             if (album.trackCnt > 0) {
                 album.dateAdded = tracksInAlbum.first().dateAdded
@@ -128,14 +134,14 @@ class SimpleMediaScanner(private val context: Application) {
         }
 
         for (artist in newArtists) {
-            artist.trackCnt = newTracks.filter { it.artistId == artist.id }.size
-            val albumsByArtist = newAlbums.filter { it.artistId == artist.id }
+            artist.trackCnt = tracksByArtist[artist.id]?.size ?: 0
+            val albumsByArtist = albumsByArtistMap[artist.id].orEmpty()
             artist.albumCnt = albumsByArtist.size
             artist.albumArt = albumsByArtist.firstOrNull { it.coverArt.isNotEmpty() }?.coverArt.orEmpty()
         }
 
         for (genre in newGenres) {
-            val genreTracks = newTracks.filter { it.genreId == genre.id }
+            val genreTracks = tracksByGenre[genre.id].orEmpty()
             genre.trackCnt = genreTracks.size
             genre.albumArt = genreTracks.firstOrNull { it.coverArt.isNotEmpty() }?.coverArt.orEmpty()
         }
@@ -155,10 +161,10 @@ class SimpleMediaScanner(private val context: Application) {
      * the scanning process for efficiency.
      */
     private fun scanFilesManually() {
-        val trackPaths = newTracks.map { it.path }
-        val artistNames = newArtists.map { it.title }
-        val albumNames = newAlbums.map { it.title }
-        val genreNames = newGenres.map { it.title }
+        val trackPaths = newTracks.mapTo(HashSet(newTracks.size)) { it.path }
+        val artistNames = newArtists.mapTo(HashSet(newArtists.size)) { it.title }
+        val albumNames = newAlbums.mapTo(HashSet(newAlbums.size)) { it.title }
+        val genreNames = newGenres.mapTo(HashSet(newGenres.size)) { it.title }
 
         val tracks = findTracksManually(pathsToIgnore = trackPaths)
         if (tracks.isNotEmpty()) {
@@ -195,7 +201,7 @@ class SimpleMediaScanner(private val context: Application) {
 
         // avoid re-adding tracks that have been explicitly removed from 'All tracks' playlist
         val excludedFolders = config.excludedFolders
-        val tracksRemovedFromAllTracks = config.tracksRemovedFromAllTracksPlaylist.map { it.toLong() }
+        val tracksRemovedFromAllTracks = config.tracksRemovedFromAllTracksPlaylist.mapTo(HashSet()) { it.toLong() }
         val tracksWithPlaylist = newTracks
             .filter { it.mediaStoreId !in tracksRemovedFromAllTracks && it.playListId == 0 && it.path.getParentPath() !in excludedFolders }
             .onEach { it.playListId = ALL_TRACKS_PLAYLIST_ID }
@@ -405,9 +411,12 @@ class SimpleMediaScanner(private val context: Application) {
         }
     }
 
-    private fun findTracksManually(pathsToIgnore: List<String>): ArrayList<Track> {
+    private fun findTracksManually(pathsToIgnore: Set<String>): ArrayList<Track> {
         val audioFilePaths = arrayListOf<String>()
-        val excludedPaths = pathsToIgnore.toMutableList().apply { addAll(0, config.excludedFolders) }
+        val excludedPaths = HashSet<String>(pathsToIgnore.size + config.excludedFolders.size).apply {
+            addAll(pathsToIgnore)
+            addAll(config.excludedFolders)
+        }
 
         for (rootPath in arrayOf(context.internalStoragePath, context.sdCardPath)) {
             if (rootPath.isEmpty()) {
@@ -433,63 +442,62 @@ class SimpleMediaScanner(private val context: Application) {
                 progress = pathsScanned,
                 max = totalPaths
             )
-
-            val retriever = MediaMetadataRetriever()
-            var inputStream: FileInputStream? = null
-
-            try {
-                retriever.setDataSource(path)
-            } catch (ignored: Exception) {
-                try {
-                    inputStream = FileInputStream(path)
-                    retriever.setDataSource(inputStream.fd)
-                } catch (ignored: Exception) {
-                    retriever.release()
-                    inputStream?.close()
-                    return@forEach
-                }
-            }
-
-            val title = retriever.extractMetadata(METADATA_KEY_TITLE) ?: path.getFilenameFromPath()
-            val artist = retriever.extractMetadata(METADATA_KEY_ARTIST) ?: retriever.extractMetadata(METADATA_KEY_ALBUMARTIST) ?: MediaStore.UNKNOWN_STRING
-            val duration = retriever.extractMetadata(METADATA_KEY_DURATION)?.toLongOrNull()?.div(1000)?.toInt() ?: 0
-            val folderName = path.getParentPath().getFilenameFromPath()
-            val album = retriever.extractMetadata(METADATA_KEY_ALBUM) ?: folderName
-            val trackNumber = retriever.extractMetadata(METADATA_KEY_CD_TRACK_NUMBER)
-            val trackId = trackNumber?.firstNumber()
-            val discNumber = retriever.extractMetadata(METADATA_KEY_DISC_NUMBER)?.firstNumber()
-            val year = retriever.extractMetadata(METADATA_KEY_YEAR)?.toIntOrNull() ?: 0
-            val dateAdded = try {
-                (File(path).lastModified() / 1000L).toInt()
-            } catch (e: Exception) {
-                0
-            }
-
-            val genre = retriever.extractMetadata(METADATA_KEY_GENRE).orEmpty()
-
-            if (title.isNotEmpty()) {
-                val track = Track(
-                    id = 0, mediaStoreId = 0, title = title, artist = artist, path = path, duration = duration, album = album, genre = genre,
-                    coverArt = "", playListId = 0, trackId = trackId, discNumber = discNumber, folderName = folderName, albumId = 0, artistId = 0,
-                    genreId = 0, year = year, dateAdded = dateAdded, orderInPlaylist = 0, flags = FLAG_MANUAL_CACHE
-                )
-                // use hashCode() as id for tracking purposes, there's a very slim chance of collision
-                track.mediaStoreId = track.hashCode().toLong()
-                tracks.add(track)
-            }
-
-            try {
-                inputStream?.close()
-                retriever.release()
-            } catch (ignored: Exception) {
-            }
+            readManualTrack(path)?.let { tracks.add(it) }
         }
 
         maybeRescanPaths(audioFilePaths)
         return tracks
     }
 
-    private fun findAudioFiles(file: File, destination: ArrayList<String>, excludedPaths: MutableList<String>) {
+    private fun readManualTrack(path: String): Track? {
+        val retriever = MediaMetadataRetriever()
+        var inputStream: FileInputStream? = null
+
+        return try {
+            try {
+                retriever.setDataSource(path)
+            } catch (ignored: Exception) {
+                inputStream = FileInputStream(path)
+                retriever.setDataSource(inputStream.fd)
+            }
+
+            val title = retriever.extractMetadata(METADATA_KEY_TITLE) ?: path.getFilenameFromPath()
+            if (title.isEmpty()) return null
+            val artist = retriever.extractMetadata(METADATA_KEY_ARTIST)
+                ?: retriever.extractMetadata(METADATA_KEY_ALBUMARTIST)
+                ?: MediaStore.UNKNOWN_STRING
+            val duration = retriever.extractMetadata(METADATA_KEY_DURATION)?.toLongOrNull()?.div(1000)?.toInt() ?: 0
+            val folderName = path.getParentPath().getFilenameFromPath()
+            val album = retriever.extractMetadata(METADATA_KEY_ALBUM) ?: folderName
+            val trackId = retriever.extractMetadata(METADATA_KEY_CD_TRACK_NUMBER)?.firstNumber()
+            val discNumber = retriever.extractMetadata(METADATA_KEY_DISC_NUMBER)?.firstNumber()
+            val year = retriever.extractMetadata(METADATA_KEY_YEAR)?.toIntOrNull() ?: 0
+            val dateAdded = try {
+                (File(path).lastModified() / 1000L).toInt()
+            } catch (ignored: Exception) {
+                0
+            }
+            val genre = retriever.extractMetadata(METADATA_KEY_GENRE).orEmpty()
+            val track = Track(
+                id = 0, mediaStoreId = 0, title = title, artist = artist, path = path, duration = duration,
+                album = album, genre = genre, coverArt = "", playListId = 0, trackId = trackId,
+                discNumber = discNumber, folderName = folderName, albumId = 0, artistId = 0,
+                genreId = 0, year = year, dateAdded = dateAdded, orderInPlaylist = 0, flags = FLAG_MANUAL_CACHE
+            )
+            track.mediaStoreId = track.hashCode().toLong()
+            track
+        } catch (ignored: Exception) {
+            null
+        } finally {
+            try {
+                inputStream?.close()
+                retriever.release()
+            } catch (ignored: Exception) {
+            }
+        }
+    }
+
+    private fun findAudioFiles(file: File, destination: ArrayList<String>, excludedPaths: Set<String>) {
         if (file.isHidden) {
             return
         }
@@ -511,7 +519,8 @@ class SimpleMediaScanner(private val context: Application) {
     }
 
     private fun maybeRescanPaths(paths: ArrayList<String>) {
-        val pathsToRescan = paths.filter { path -> path !in mediaStorePaths }
+        val mediaStoreSet = mediaStorePaths.toHashSet()
+        val pathsToRescan = paths.filter { path -> path !in mediaStoreSet }
         context.rescanPaths(pathsToRescan)
     }
 
@@ -571,26 +580,30 @@ class SimpleMediaScanner(private val context: Application) {
     }
 
     private fun cleanupDatabase() {
-        // remove invalid tracks
-        val newTrackIds = newTracks.map { it.mediaStoreId } as ArrayList<Long>
-        val newTrackPaths = newTracks.map { it.path } as ArrayList<String>
-        val invalidTracks = context.audioHelper.getAllTracks().filter { it.mediaStoreId !in newTrackIds || it.path !in newTrackPaths }
+        // remove invalid tracks using O(1) HashSet lookups
+        val newTrackIds = newTracks.mapTo(HashSet(newTracks.size)) { it.mediaStoreId }
+        val newTrackPaths = newTracks.mapTo(HashSet(newTracks.size)) { it.path }
+        val invalidTracks = context.audioHelper.getAllTracks().filter {
+            it.mediaStoreId !in newTrackIds || it.path !in newTrackPaths
+        }
         context.audioHelper.deleteTracks(invalidTracks)
         newTracks.removeAll(invalidTracks.toSet())
 
         // remove invalid albums
-        val newAlbumIds = newAlbums.map { it.id }
-        val invalidAlbums = context.audioHelper.getAllAlbums().filter { it.id !in newAlbumIds }.toMutableList()
-        invalidAlbums += newAlbums.filter { album -> newTracks.none { it.albumId == album.id } }
+        val newAlbumIds = newTracks.mapTo(HashSet(newTracks.size)) { it.albumId }
+        val validAlbumIds = newAlbums.mapTo(HashSet(newAlbums.size)) { it.id }
+        val invalidAlbums = context.audioHelper.getAllAlbums().filter { it.id !in validAlbumIds }.toMutableList()
+        invalidAlbums += newAlbums.filter { album -> album.id !in newAlbumIds }
         context.audioHelper.deleteAlbums(invalidAlbums)
         newAlbums.removeAll(invalidAlbums.toSet())
 
         // remove invalid artists
-        val newArtistIds = newArtists.map { it.id }
-        val invalidArtists = context.audioHelper.getAllArtists().filter { it.id !in newArtistIds }.toMutableList()
+        val validArtistIds = newArtists.mapTo(HashSet(newArtists.size)) { it.id }
+        val albumsByArtistMap = newAlbums.groupBy { it.artistId }
+        val invalidArtists = context.audioHelper.getAllArtists().filter { it.id !in validArtistIds }.toMutableList()
         for (artist in newArtists) {
             val artistId = artist.id
-            val albumsByArtist = newAlbums.filter { it.artistId == artistId }
+            val albumsByArtist = albumsByArtistMap[artistId].orEmpty()
             if (albumsByArtist.isEmpty()) {
                 invalidArtists.add(artist)
                 continue

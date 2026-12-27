@@ -95,6 +95,7 @@ class EqualizerActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+        LiquidGlassHelper.syncPreferences(this)
         val textColor = getProperTextColor()
         binding.equalizerToolbar.setTitleTextColor(textColor)
         binding.equalizerToolbar.navigationIcon?.applyColorFilter(textColor)
@@ -326,7 +327,7 @@ class EqualizerActivity : SimpleActivity() {
         val bgColor = getProperBackgroundColor()
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
         currentBackdrop = backdrop
-        val accent = backdrop.accentColor
+        val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
         val textColor = getProperTextColor()
         binding.equalizerBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,

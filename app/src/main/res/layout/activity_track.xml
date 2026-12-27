@@ -221,23 +221,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fadingEdge="horizontal"
-                        android:fontFamily="sans-serif-medium"
-                        android:gravity="center"
+                        android:fontFamily="sans-serif-bold"
+                        android:gravity="start"
                         android:scrollHorizontally="true"
-                        android:textSize="20sp"
-                        tools:text="Track title" />
+                        android:textSize="22sp"
+                        tools:text="505" />
 
                     <org.fossify.musicplayer.views.MarqueeTextView
                         android:id="@+id/activity_track_artist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:alpha="0.76"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.68"
                         android:fadingEdge="horizontal"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:scrollHorizontally="true"
                         android:textSize="15sp"
-                        tools:text="Track artist" />
+                        tools:text="Arctic Monkeys" />
 
                     <org.fossify.musicplayer.views.LiquidSeekBar
                         android:id="@+id/activity_track_progressbar"
@@ -254,6 +254,7 @@
                             android:id="@+id/activity_track_progress_current"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:alpha="0.72"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:maxLines="1"
                             android:padding="6dp"
@@ -266,7 +267,7 @@
                         <org.fossify.musicplayer.views.LiquidGlassFrame
                             android:id="@+id/activity_track_speed_click_area"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="28dp"
                             android:clickable="true"
                             android:focusable="true"
                             app:layout_constraintBottom_toBottomOf="parent"
@@ -281,10 +282,22 @@
                                 android:orientation="horizontal"
                                 android:paddingHorizontal="12dp">
 
+                                <org.fossify.commons.views.MyTextView
+                                    android:id="@+id/activity_track_format_badge"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:alpha="0.80"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:letterSpacing="0.06"
+                                    android:textSize="10.5sp"
+                                    tools:text="MP3" />
+
                                 <ImageView
                                     android:id="@+id/activity_track_speed_icon"
-                                    android:layout_width="16dp"
-                                    android:layout_height="16dp"
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
+                                    android:layout_marginStart="8dp"
+                                    android:alpha="0.76"
                                     android:contentDescription="@string/playback_speed"
                                     android:src="@drawable/ic_playback_speed_vector" />
 
@@ -292,9 +305,9 @@
                                     android:id="@+id/activity_track_speed"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
+                                    android:layout_marginStart="3dp"
                                     android:fontFamily="sans-serif-medium"
-                                    android:textSize="12sp"
+                                    android:textSize="11sp"
                                     tools:text="1x" />
 
                             </LinearLayout>
@@ -304,6 +317,7 @@
                             android:id="@+id/activity_track_progress_max"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:alpha="0.72"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:maxLines="1"
                             android:padding="6dp"

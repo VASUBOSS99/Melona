@@ -55,6 +55,7 @@ class LiquidMetaballRenderer(context: Context) {
         private const val TINT_DARK = 0.24f
         private const val TINT_LIGHT = 0.16f
         private const val PAD_DP = 24f
+        private const val FULL_ALPHA = 255f
 
         private val METABALL_AGSL = """
             uniform shader uBackdrop;
@@ -70,6 +71,7 @@ class LiquidMetaballRenderer(context: Context) {
             uniform float2 uTouch;
             uniform float uTouchStrength;
             uniform float uIsDark;
+            uniform float uGlassStyle;
             uniform float4 uTint;
 
             float sdBox(float2 p, float2 b, float r) {
@@ -111,17 +113,19 @@ class LiquidMetaballRenderer(context: Context) {
                     ? normalize(float2(gx, gy))
                     : float2(0.0, -1.0);
 
-                float rim = smoothstep(-26.0, 0.0, dist);
-                float fresnel = rim * rim;
+                float isFrost = step(0.5, uGlassStyle);
+                float edgeT = clamp(1.0 + dist / mix(28.0, 22.0, isFrost), 0.0, 1.0);
+                float curve = 1.0 - sqrt(max(0.0, 1.0 - edgeT * edgeT));
+                float fresnel = pow(edgeT, 1.85);
 
                 float2 toTouch = fragCoord - uTouch;
                 float touchDist = length(toTouch);
                 float touchWave = exp(-touchDist * 0.016) * uTouchStrength;
-                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -12.0;
+                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -16.0;
 
-                float2 refractPx = normal * (fresnel * 28.0) + ripple;
+                float2 refractPx = normal * (curve * mix(36.0, 24.0, isFrost)) + ripple;
                 float2 winPos = fragCoord + uWindowOffset;
-                float2 dispPx = normal * (rim * 3.0);
+                float2 dispPx = normal * (edgeT * mix(7.2, 3.8, isFrost));
 
                 float2 uvR = clamp((winPos + refractPx + dispPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
                 float2 uvG = clamp((winPos + refractPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
@@ -132,18 +136,28 @@ class LiquidMetaballRenderer(context: Context) {
                 bg.g = uBackdrop.eval(uvG * uBackdropSize).g;
                 bg.b = uBackdrop.eval(uvB * uBackdropSize).b;
 
-                half3 veilColor = uIsDark > 0.5 ? half3(0.06, 0.075, 0.11) : half3(0.96, 0.975, 0.995);
-                half veilAlpha = uIsDark > 0.5 ? 0.38h : 0.52h;
+                half3 obsidianDark = half3(0.024, 0.028, 0.040);
+                half3 frostDark = half3(0.115, 0.132, 0.178);
+                half3 veilColor = uIsDark > 0.5
+                    ? mix(obsidianDark, frostDark, half(isFrost))
+                    : mix(half3(0.88, 0.90, 0.94), half3(0.97, 0.98, 0.995), half(isFrost));
+                half veilAlpha = uIsDark > 0.5
+                    ? mix(0.54h, 0.42h, half(isFrost))
+                    : mix(0.36h, 0.58h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
                 float2 lightDir = normalize(float2(-0.52, -0.85));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.24 + directSpec * 0.72 + bounceSpec * bounceSpec * 0.28);
-                float edgeLine = smoothstep(-2.4, -0.3, dist) * (0.28 + directSpec * 0.64);
+                float rimLight = fresnel * (0.22 + directSpec * 0.74 + bounceSpec * bounceSpec * 0.28);
+                float edgeLine = smoothstep(-2.2, -0.25, dist) * (0.28 + directSpec * 0.70);
 
-                half specular = half(rimLight * 0.50 + edgeLine * (uIsDark > 0.5 ? 0.38 : 0.66) + touchWave * 0.28);
-                half3 finalRgb = clamp(tinted + half3(specular), 0.0h, 1.0h);
+                float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
+                half3 prismTint = mix(half3(0.35, 0.88, 1.0), half3(1.0, 0.48, 0.86), half(prismHue));
+                half prismGain = half(fresnel * edgeLine * mix(0.50, 0.24, isFrost));
+
+                half specular = half(rimLight * mix(0.56, 0.42, isFrost) + edgeLine * (uIsDark > 0.5 ? 0.44 : 0.66) + touchWave * 0.28);
+                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }
         """.trimIndent()
@@ -207,6 +221,7 @@ class LiquidMetaballRenderer(context: Context) {
         val d1 = if (spec.count > 1) spec.droplets[1] else d0
         val d2 = if (spec.count > 2) spec.droplets[2] else d1
         val mergeK = (BASE_MERGE_K_DP + spec.mergeStrength.coerceIn(0f, 1f) * MAX_MERGE_K_DP) * density
+        val isObsidian = LiquidGlassHelper.isObsidian()
 
         shader.setInputShader("uBackdrop", backdrop.shader)
         shader.setFloatUniform("uWindowOffset", windowLoc[0].toFloat(), windowLoc[1].toFloat())
@@ -221,11 +236,12 @@ class LiquidMetaballRenderer(context: Context) {
         shader.setFloatUniform("uTouch", spec.touchX, spec.touchY)
         shader.setFloatUniform("uTouchStrength", spec.touchStrength.coerceIn(0f, 1f))
         shader.setFloatUniform("uIsDark", if (spec.isDark) 1f else 0f)
+        shader.setFloatUniform("uGlassStyle", if (isObsidian) 0f else 1f)
         shader.setFloatUniform(
             "uTint",
-            backdrop.tintRed(),
-            backdrop.tintGreen(),
-            backdrop.tintBlue(),
+            Color.red(spec.accentColor) / FULL_ALPHA,
+            Color.green(spec.accentColor) / FULL_ALPHA,
+            Color.blue(spec.accentColor) / FULL_ALPHA,
             if (spec.isDark) TINT_DARK else TINT_LIGHT
         )
 

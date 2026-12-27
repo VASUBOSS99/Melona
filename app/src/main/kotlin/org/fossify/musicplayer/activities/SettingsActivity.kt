@@ -24,6 +24,15 @@ import org.fossify.musicplayer.extensions.getTrackCoverArt
 import org.fossify.musicplayer.extensions.loadGlideResource
 import org.fossify.musicplayer.extensions.sendCommand
 import org.fossify.musicplayer.extensions.toTrack
+import org.fossify.musicplayer.helpers.ACCENT_MODE_ADAPTIVE
+import org.fossify.musicplayer.helpers.ACCENT_MODE_AMBER
+import org.fossify.musicplayer.helpers.ACCENT_MODE_AMETHYST
+import org.fossify.musicplayer.helpers.ACCENT_MODE_CRIMSON
+import org.fossify.musicplayer.helpers.ACCENT_MODE_DEFAULT
+import org.fossify.musicplayer.helpers.ACCENT_MODE_EMERALD
+import org.fossify.musicplayer.helpers.ACCENT_MODE_ICE
+import org.fossify.musicplayer.helpers.GLASS_STYLE_FROSTED
+import org.fossify.musicplayer.helpers.GLASS_STYLE_OBSIDIAN
 import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
@@ -51,6 +60,7 @@ class SettingsActivity : SimpleControllerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        LiquidGlassHelper.syncPreferences(this)
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
         LiquidGlassBitmapHelper.applyNativeBlur(binding.settingsBgArt, BG_BLUR_RADIUS)
@@ -60,6 +70,7 @@ class SettingsActivity : SimpleControllerActivity() {
 
     override fun onResume() {
         super.onResume()
+        LiquidGlassHelper.syncPreferences(this)
         val textColor = getProperTextColor()
         binding.settingsToolbar.setTitleTextColor(textColor)
         binding.settingsToolbar.navigationIcon?.applyColorFilter(textColor)
@@ -72,6 +83,29 @@ class SettingsActivity : SimpleControllerActivity() {
         settingsOpenEqualizerHolder.setOnClickListener {
             startActivity(Intent(this@SettingsActivity, EqualizerActivity::class.java))
         }
+        settingsGlassStyle.text = if (config.glassStyle == GLASS_STYLE_FROSTED) {
+            getString(R.string.glass_style_frosted)
+        } else {
+            getString(R.string.glass_style_obsidian)
+        }
+        settingsGlassStyleHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(GLASS_STYLE_OBSIDIAN, getString(R.string.glass_style_obsidian)),
+                RadioItem(GLASS_STYLE_FROSTED, getString(R.string.glass_style_frosted))
+            )
+            RadioGroupDialog(this@SettingsActivity, items, config.glassStyle) { selected ->
+                config.glassStyle = selected as Int
+                LiquidGlassHelper.syncPreferences(this@SettingsActivity)
+                settingsGlassStyle.text = if (config.glassStyle == GLASS_STYLE_FROSTED) {
+                    getString(R.string.glass_style_frosted)
+                } else {
+                    getString(R.string.glass_style_obsidian)
+                }
+                applyGlassTheme(currentBackdrop)
+            }
+        }
+        settingsAccentColor.text = accentModeLabel(config.accentColorMode)
+        settingsAccentColorHolder.setOnClickListener { showAccentPicker() }
         settingsColorCustomizationHolder.setOnClickListener { startCustomizationActivity() }
         settingsWidgetColorCustomizationHolder.setOnClickListener {
             Intent(this@SettingsActivity, WidgetConfigureActivity::class.java).apply {
@@ -123,6 +157,36 @@ class SettingsActivity : SimpleControllerActivity() {
         }
     }
 
+    private fun showAccentPicker() {
+        val items = arrayListOf(
+            RadioItem(ACCENT_MODE_DEFAULT, getString(R.string.accent_default_sky)),
+            RadioItem(ACCENT_MODE_ADAPTIVE, getString(R.string.accent_adaptive)),
+            RadioItem(ACCENT_MODE_CRIMSON, getString(R.string.accent_crimson)),
+            RadioItem(ACCENT_MODE_EMERALD, getString(R.string.accent_emerald)),
+            RadioItem(ACCENT_MODE_AMETHYST, getString(R.string.accent_amethyst)),
+            RadioItem(ACCENT_MODE_AMBER, getString(R.string.accent_amber)),
+            RadioItem(ACCENT_MODE_ICE, getString(R.string.accent_ice))
+        )
+        RadioGroupDialog(this, items, config.accentColorMode) { selected ->
+            config.accentColorMode = selected as Int
+            LiquidGlassHelper.syncPreferences(this)
+            binding.settingsAccentColor.text = accentModeLabel(config.accentColorMode)
+            applyGlassTheme(currentBackdrop)
+        }
+    }
+
+    private fun accentModeLabel(mode: Int) = getString(
+        when (mode) {
+            ACCENT_MODE_ADAPTIVE -> R.string.accent_adaptive
+            ACCENT_MODE_CRIMSON -> R.string.accent_crimson
+            ACCENT_MODE_EMERALD -> R.string.accent_emerald
+            ACCENT_MODE_AMETHYST -> R.string.accent_amethyst
+            ACCENT_MODE_AMBER -> R.string.accent_amber
+            ACCENT_MODE_ICE -> R.string.accent_ice
+            else -> R.string.accent_default_sky
+        }
+    )
+
     private fun showLyricsSizePicker() {
         val items = arrayListOf(
             RadioItem(LYRICS_SCALE_COMPACT, getString(R.string.lyrics_size_compact)),
@@ -166,7 +230,7 @@ class SettingsActivity : SimpleControllerActivity() {
 
     private fun loadAmbientBackdrop() {
         val track = PlaybackService.currentMediaItem?.toTrack()
-        val fallbackAccent = getProperPrimaryColor()
+        val fallbackAccent = LiquidGlassHelper.resolveAccentColor(this, getProperPrimaryColor())
         if (track == null) {
             applyGlassTheme(null)
             return
@@ -196,9 +260,10 @@ class SettingsActivity : SimpleControllerActivity() {
         val bgColor = getProperBackgroundColor()
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
         currentBackdrop = backdrop
+        val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
         binding.settingsBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
-            backdrop.accentColor,
+            accent,
             binding.settingsBgArt.drawable != null
         )
         listOf(
@@ -208,13 +273,13 @@ class SettingsActivity : SimpleControllerActivity() {
             binding.settingsGeneralCard
         ).forEach {
             it.viscousPressEnabled = false
-            it.configureGlass(backdrop, backdrop.accentColor, backdrop.isDark, CARD_CORNER_DP)
+            it.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
         }
         listOf(
             binding.settingsAudioSectionLabel,
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsLyricsSectionLabel,
             binding.settingsGeneralSettingsLabel
-        ).forEach { it.setTextColor(backdrop.accentColor) }
+        ).forEach { it.setTextColor(accent) }
     }
 }

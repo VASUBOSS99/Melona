@@ -32,29 +32,38 @@ class GlassDrawSpec {
 }
 
 /**
- * Zero-allocation optical Liquid Glass renderer.
- * Uses GPU AGSL RuntimeShader on Android 13+ for Snell edge refraction, chromatic dispersion,
- * Fresnel rim lighting, and touch caustics, with a smooth Canvas shader fallback on Android 8-12.
+ * Zero-allocation optical Liquid Glass renderer with switchable Obsidian & Frosted Glass modes,
+ * convex meniscus lens bending, 5-band prism chromatic warp, Fresnel rims, and touch caustics.
  */
 class LiquidGlassOpticalRenderer(context: Context) {
     companion object {
         private const val MIN_RADIUS_PX = 1f
         private const val STROKE_WIDTH_DP = 1.15f
-        private const val DARK_VEIL_COLOR = 0xFF0E121B.toInt()
-        private const val LIGHT_VEIL_COLOR = 0xFFF7F9FC.toInt()
-        private const val DARK_VEIL_ALPHA = 136
-        private const val LIGHT_VEIL_ALPHA = 172
-        private const val DARK_RIM_HIGH = 155
-        private const val DARK_RIM_LOW = 34
-        private const val LIGHT_RIM_HIGH = 235
-        private const val LIGHT_RIM_LOW = 92
-        private const val FALLBACK_ZOOM = 1.08f
+        private const val OBSIDIAN_VEIL_COLOR = 0xFF06070B.toInt()
+        private const val FROST_DARK_VEIL_COLOR = 0xFF171B26.toInt()
+        private const val LIGHT_VEIL_COLOR = 0xFFF7F9FD.toInt()
+        private const val OBSIDIAN_ALPHA_DARK = 166
+        private const val FROST_ALPHA_DARK = 132
+        private const val OBSIDIAN_ALPHA_LIGHT = 148
+        private const val FROST_ALPHA_LIGHT = 196
+        private const val OBSIDIAN_RIM_HIGH = 196
+        private const val FROST_RIM_HIGH = 152
+        private const val DARK_RIM_LOW = 32
+        private const val LIGHT_RIM_HIGH = 240
+        private const val LIGHT_RIM_LOW = 88
+        private const val PRISM_CYAN = 0xFF7BE8FF.toInt()
+        private const val PRISM_MAGENTA = 0xFFFF88E8.toInt()
+        private const val PRISM_RIM_ALPHA_OBSIDIAN = 128
+        private const val PRISM_RIM_ALPHA_FROST = 68
+        private const val FALLBACK_ZOOM_OBSIDIAN = 1.14f
+        private const val FALLBACK_ZOOM_FROST = 1.07f
         private const val CAUSTIC_RADIUS_SCALE = 0.65f
-        private const val CAUSTIC_ALPHA_DARK = 95
-        private const val CAUSTIC_ALPHA_LIGHT = 120
+        private const val CAUSTIC_ALPHA_DARK = 108
+        private const val CAUSTIC_ALPHA_LIGHT = 128
         private const val FULL_ALPHA = 255
-        private const val TINT_STRENGTH_DARK = 0.22f
-        private const val TINT_STRENGTH_LIGHT = 0.14f
+        private const val TINT_STRENGTH_OBSIDIAN = 0.14f
+        private const val TINT_STRENGTH_FROST = 0.24f
+        private const val TINT_STRENGTH_LIGHT = 0.12f
         private const val HALF = 0.5f
         private const val MIN_TOUCH_STRENGTH = 0.01f
         private const val PAD_AA_PX = 2f
@@ -71,6 +80,7 @@ class LiquidGlassOpticalRenderer(context: Context) {
             uniform float uTouchStrength;
             uniform float2 uVelocity;
             uniform float uIsDark;
+            uniform float uGlassStyle;
             uniform float4 uTint;
 
             half4 main(float2 fragCoord) {
@@ -89,41 +99,71 @@ class LiquidGlassOpticalRenderer(context: Context) {
                     ? normalize(max(q, 0.0001)) * sgn
                     : (q.x > q.y ? float2(sgn.x, 0.0) : float2(0.0, sgn.y));
 
-                float rimBand = clamp(min(uHalfSize.x, uHalfSize.y) * 0.55, 14.0, 34.0);
-                float rim = smoothstep(-rimBand, 0.0, dist);
-                float fresnel = rim * rim;
+                float isFrost = step(0.5, uGlassStyle);
+                float rimBand = clamp(min(uHalfSize.x, uHalfSize.y) * mix(0.62, 0.52, isFrost), 16.0, 42.0);
+                float edgeT = clamp(1.0 + dist / rimBand, 0.0, 1.0);
+                // Convex meniscus bending profile: realistic optical steepening at bevel
+                float curve = 1.0 - sqrt(max(0.0, 1.0 - edgeT * edgeT));
+                float fresnel = pow(edgeT, 1.85);
 
                 float2 toTouch = fragCoord - uTouch;
                 float touchDist = length(toTouch);
-                float touchWave = exp(-touchDist * 0.018) * uTouchStrength;
-                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -14.0;
+                float touchWave = exp(-touchDist * 0.017) * uTouchStrength;
+                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -18.0;
 
-                float2 centerBend = (p / max(uHalfSize, float2(1.0))) * -6.0;
-                float2 refractPx = normal * (fresnel * 26.0) + centerBend + ripple;
+                float2 normP = p / max(uHalfSize, float2(1.0));
+                float2 centerBend = normP * mix(-11.0, -5.5, isFrost);
+                float bendPower = mix(38.0, 24.0, isFrost);
+                float2 refractPx = normal * (curve * bendPower) + centerBend + ripple;
                 float2 winPos = fragCoord + uWindowOffset;
-                float2 dispPx = normal * (rim * 2.8);
 
-                float2 uvR = clamp((winPos + refractPx + dispPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
-                float2 uvG = clamp((winPos + refractPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
-                float2 uvB = clamp((winPos + refractPx - dispPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
+                // Prism warp chromatic dispersion across 5 spectral samples
+                float prismAmt = mix(8.2, 4.4, isFrost) * (0.35 + edgeT * 0.65);
+                float2 dispPx = normal * prismAmt + normP * mix(2.2, 1.0, isFrost);
+                float2 invWin = 1.0 / max(uWindowSize, float2(1.0));
+
+                float2 uvR = clamp((winPos + refractPx + dispPx) * invWin, 0.004, 0.996);
+                float2 uvY = clamp((winPos + refractPx + dispPx * 0.45) * invWin, 0.004, 0.996);
+                float2 uvG = clamp((winPos + refractPx) * invWin, 0.004, 0.996);
+                float2 uvC = clamp((winPos + refractPx - dispPx * 0.45) * invWin, 0.004, 0.996);
+                float2 uvB = clamp((winPos + refractPx - dispPx) * invWin, 0.004, 0.996);
+
+                half3 sR = uBackdrop.eval(uvR * uBackdropSize).rgb;
+                half3 sY = uBackdrop.eval(uvY * uBackdropSize).rgb;
+                half3 sG = uBackdrop.eval(uvG * uBackdropSize).rgb;
+                half3 sC = uBackdrop.eval(uvC * uBackdropSize).rgb;
+                half3 sB = uBackdrop.eval(uvB * uBackdropSize).rgb;
 
                 half3 bg;
-                bg.r = uBackdrop.eval(uvR * uBackdropSize).r;
-                bg.g = uBackdrop.eval(uvG * uBackdropSize).g;
-                bg.b = uBackdrop.eval(uvB * uBackdropSize).b;
+                bg.r = sR.r * 0.68h + sY.r * 0.32h;
+                bg.g = sG.g * 0.56h + sY.g * 0.22h + sC.g * 0.22h;
+                bg.b = sB.b * 0.68h + sC.b * 0.32h;
 
-                half3 veilColor = uIsDark > 0.5 ? half3(0.055, 0.070, 0.105) : half3(0.965, 0.975, 0.992);
-                half veilAlpha = uIsDark > 0.5 ? 0.42h : 0.56h;
+                half3 obsidianDark = half3(0.022, 0.025, 0.036);
+                half3 frostDark = half3(0.115, 0.130, 0.175);
+                half3 darkVeil = mix(obsidianDark, frostDark, half(isFrost));
+                half3 lightVeil = mix(half3(0.88, 0.90, 0.94), half3(0.975, 0.982, 0.996), half(isFrost));
+                half3 veilColor = uIsDark > 0.5 ? darkVeil : lightVeil;
+                half veilAlpha = uIsDark > 0.5
+                    ? mix(0.56h, 0.44h, half(isFrost))
+                    : mix(0.38h, 0.62h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
-                float2 lightDir = normalize(float2(-0.55, -0.82) + clamp(uVelocity * 0.0005, float2(-0.35), float2(0.35)));
+                float2 lightDir = normalize(float2(-0.55, -0.82) + clamp(uVelocity * 0.0006, float2(-0.4), float2(0.4)));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.20 + directSpec * 0.68 + bounceSpec * bounceSpec * 0.24);
-                float edgeLine = smoothstep(-2.4, -0.3, dist) * (0.26 + directSpec * 0.62);
+                float rimLight = fresnel * (0.18 + directSpec * 0.78 + bounceSpec * bounceSpec * 0.28);
+                float edgeLine = smoothstep(-2.0, -0.25, dist) * (0.28 + directSpec * 0.72);
+                float sheen = max(0.0, 1.0 - abs((normP.x * 0.6 + normP.y) + 0.55)) * mix(0.09, 0.05, isFrost);
 
-                half specular = half(rimLight * 0.46 + edgeLine * (uIsDark > 0.5 ? 0.34 : 0.62) + touchWave * 0.26);
-                half3 finalRgb = clamp(tinted + half3(specular), 0.0h, 1.0h);
+                // Subtle spectral prism glint along the curved edge
+                float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
+                half3 prismTint = mix(half3(0.35, 0.88, 1.0), half3(1.0, 0.48, 0.86), half(prismHue));
+                half prismGain = half(fresnel * edgeLine * mix(0.52, 0.26, isFrost));
+
+                half specStrength = half(mix(0.62, 0.44, isFrost));
+                half specular = half(rimLight * specStrength + edgeLine * (uIsDark > 0.5 ? 0.46 : 0.68) + sheen + touchWave * 0.30);
+                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }
         """.trimIndent()
@@ -191,6 +231,12 @@ class LiquidGlassOpticalRenderer(context: Context) {
         val centerY = (spec.top + spec.bottom) * HALF
         val halfW = (spec.right - spec.left) * HALF
         val halfH = (spec.bottom - spec.top) * HALF
+        val isObsidian = LiquidGlassHelper.isObsidian()
+        val tintStrength = when {
+            !spec.isDark -> TINT_STRENGTH_LIGHT
+            isObsidian -> TINT_STRENGTH_OBSIDIAN
+            else -> TINT_STRENGTH_FROST
+        }
 
         shader.setInputShader("uBackdrop", backdrop.shader)
         shader.setFloatUniform("uWindowOffset", windowLoc[0].toFloat(), windowLoc[1].toFloat())
@@ -203,12 +249,13 @@ class LiquidGlassOpticalRenderer(context: Context) {
         shader.setFloatUniform("uTouchStrength", spec.touchStrength.coerceIn(0f, 1f))
         shader.setFloatUniform("uVelocity", spec.velocityX, spec.velocityY)
         shader.setFloatUniform("uIsDark", if (spec.isDark) 1f else 0f)
+        shader.setFloatUniform("uGlassStyle", if (isObsidian) 0f else 1f)
         shader.setFloatUniform(
             "uTint",
-            backdrop.tintRed(),
-            backdrop.tintGreen(),
-            backdrop.tintBlue(),
-            if (spec.isDark) TINT_STRENGTH_DARK else TINT_STRENGTH_LIGHT
+            Color.red(spec.accentColor) / FULL_ALPHA.toFloat(),
+            Color.green(spec.accentColor) / FULL_ALPHA.toFloat(),
+            Color.blue(spec.accentColor) / FULL_ALPHA.toFloat(),
+            tintStrength
         )
 
         glassPaint.shader = shader
@@ -228,6 +275,7 @@ class LiquidGlassOpticalRenderer(context: Context) {
         radius: Float,
         spec: GlassDrawSpec
     ) {
+        val isObsidian = LiquidGlassHelper.isObsidian()
         drawRect.set(spec.left, spec.top, spec.right, spec.bottom)
         clipPath.rewind()
         clipPath.addRoundRect(drawRect, radius, radius, Path.Direction.CW)
@@ -241,10 +289,9 @@ class LiquidGlassOpticalRenderer(context: Context) {
             val rootView = hostView.rootView
             val winW = rootView.width.toFloat().coerceAtLeast(1f)
             val winH = rootView.height.toFloat().coerceAtLeast(1f)
-            val scaleX = (winW / backdrop.bitmapWidth) * FALLBACK_ZOOM
-            val scaleY = (winH / backdrop.bitmapHeight) * FALLBACK_ZOOM
+            val zoom = if (isObsidian) FALLBACK_ZOOM_OBSIDIAN else FALLBACK_ZOOM_FROST
             backdropMatrix.reset()
-            backdropMatrix.setScale(scaleX, scaleY)
+            backdropMatrix.setScale((winW / backdrop.bitmapWidth) * zoom, (winH / backdrop.bitmapHeight) * zoom)
             backdropMatrix.postTranslate(-windowLoc[0].toFloat(), -windowLoc[1].toFloat())
             backdrop.shader.setLocalMatrix(backdropMatrix)
             glassPaint.shader = backdrop.shader
@@ -252,11 +299,7 @@ class LiquidGlassOpticalRenderer(context: Context) {
             glassPaint.shader = null
         }
 
-        val veilBase = if (spec.isDark) DARK_VEIL_COLOR else LIGHT_VEIL_COLOR
-        val tintRatio = if (spec.isDark) TINT_STRENGTH_DARK else TINT_STRENGTH_LIGHT
-        val veilColor = ColorUtils.blendARGB(veilBase, spec.accentColor, tintRatio)
-        val veilAlpha = if (spec.isDark) DARK_VEIL_ALPHA else LIGHT_VEIL_ALPHA
-        veilPaint.color = ColorUtils.setAlphaComponent(veilColor, veilAlpha)
+        veilPaint.color = resolveFallbackVeilColor(spec, isObsidian)
         canvas.drawRect(drawRect, veilPaint)
 
         if (spec.touchStrength > MIN_TOUCH_STRENGTH) {
@@ -276,15 +319,51 @@ class LiquidGlassOpticalRenderer(context: Context) {
         }
 
         canvas.restoreToCount(saveCount)
+        drawFallbackPrismRim(canvas, radius, spec, isObsidian)
+    }
 
-        val rimHigh = ColorUtils.setAlphaComponent(Color.WHITE, if (spec.isDark) DARK_RIM_HIGH else LIGHT_RIM_HIGH)
+    private fun resolveFallbackVeilColor(spec: GlassDrawSpec, isObsidian: Boolean): Int {
+        val veilBase = when {
+            spec.isDark && isObsidian -> OBSIDIAN_VEIL_COLOR
+            spec.isDark -> FROST_DARK_VEIL_COLOR
+            else -> LIGHT_VEIL_COLOR
+        }
+        val tintRatio = when {
+            !spec.isDark -> TINT_STRENGTH_LIGHT
+            isObsidian -> TINT_STRENGTH_OBSIDIAN
+            else -> TINT_STRENGTH_FROST
+        }
+        val veilAlpha = when {
+            spec.isDark && isObsidian -> OBSIDIAN_ALPHA_DARK
+            spec.isDark -> FROST_ALPHA_DARK
+            isObsidian -> OBSIDIAN_ALPHA_LIGHT
+            else -> FROST_ALPHA_LIGHT
+        }
+        return ColorUtils.setAlphaComponent(ColorUtils.blendARGB(veilBase, spec.accentColor, tintRatio), veilAlpha)
+    }
+
+    private fun drawFallbackPrismRim(
+        canvas: Canvas,
+        radius: Float,
+        spec: GlassDrawSpec,
+        isObsidian: Boolean
+    ) {
+        val rimHighAlpha = when {
+            !spec.isDark -> LIGHT_RIM_HIGH
+            isObsidian -> OBSIDIAN_RIM_HIGH
+            else -> FROST_RIM_HIGH
+        }
+        val prismAlpha = if (isObsidian) PRISM_RIM_ALPHA_OBSIDIAN else PRISM_RIM_ALPHA_FROST
+        val rimHigh = ColorUtils.setAlphaComponent(Color.WHITE, rimHighAlpha)
+        val rimCyan = ColorUtils.setAlphaComponent(PRISM_CYAN, prismAlpha)
         val rimLow = ColorUtils.setAlphaComponent(Color.WHITE, if (spec.isDark) DARK_RIM_LOW else LIGHT_RIM_LOW)
+        val rimMagenta = ColorUtils.setAlphaComponent(PRISM_MAGENTA, prismAlpha)
         rimPaint.shader = LinearGradient(
             spec.left,
             spec.top,
             spec.right,
             spec.bottom,
-            intArrayOf(rimHigh, rimLow, ColorUtils.setAlphaComponent(spec.accentColor, DARK_RIM_LOW)),
+            intArrayOf(rimHigh, rimCyan, rimLow, rimMagenta),
             null,
             Shader.TileMode.CLAMP
         )

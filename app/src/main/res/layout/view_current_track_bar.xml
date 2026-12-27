@@ -19,31 +19,50 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="3dp">
+            android:paddingBottom="2dp">
 
             <ImageView
                 android:id="@+id/current_track_image"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="10dp"
                 android:layout_marginTop="6dp"
                 android:layout_marginEnd="10dp"
                 android:layout_marginBottom="5dp"
                 android:contentDescription="@string/album" />
 
-            <org.fossify.musicplayer.views.MarqueeTextView
-                android:id="@+id/current_track_label"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_alignTop="@+id/current_track_image"
                 android:layout_alignBottom="@+id/current_track_image"
                 android:layout_toStartOf="@+id/current_track_controls_cluster"
                 android:layout_toEndOf="@+id/current_track_image"
-                android:fontFamily="sans-serif-medium"
                 android:gravity="center_vertical"
-                android:paddingEnd="8dp"
-                android:textSize="13sp"
-                tools:text="My Track · Artist" />
+                android:orientation="vertical"
+                android:paddingEnd="8dp">
+
+                <org.fossify.musicplayer.views.MarqueeTextView
+                    android:id="@+id/current_track_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:textSize="13sp"
+                    tools:text="505" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/current_track_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.62"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textSize="11sp"
+                    tools:text="Arctic Monkeys" />
+
+            </LinearLayout>
 
             <org.fossify.musicplayer.views.LiquidDropletCluster
                 android:id="@+id/current_track_controls_cluster"
@@ -56,11 +75,11 @@
 
                 <ImageView
                     android:id="@+id/current_track_prev"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:layout_marginEnd="2dp"
                     android:contentDescription="@string/previous"
-                    android:padding="6dp"
+                    android:padding="5dp"
                     android:src="@drawable/ic_previous_vector" />
 
                 <com.airbnb.lottie.LottieAnimationView
@@ -77,10 +96,10 @@
 
                 <ImageView
                     android:id="@+id/current_track_next"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:contentDescription="@string/next"
-                    android:padding="6dp"
+                    android:padding="5dp"
                     android:src="@drawable/ic_next_vector" />
 
             </org.fossify.musicplayer.views.LiquidDropletCluster>

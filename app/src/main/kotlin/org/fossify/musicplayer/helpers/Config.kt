@@ -121,6 +121,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(LYRICS_TEXT_SCALE, 1)
         set(scale) = prefs.edit { putInt(LYRICS_TEXT_SCALE, scale) }
 
+    var glassStyle: Int
+        get() = prefs.getInt(GLASS_STYLE, GLASS_STYLE_OBSIDIAN)
+        set(style) = prefs.edit { putInt(GLASS_STYLE, style) }
+
+    var accentColorMode: Int
+        get() = prefs.getInt(ACCENT_COLOR_MODE, ACCENT_MODE_DEFAULT)
+        set(mode) = prefs.edit { putInt(ACCENT_COLOR_MODE, mode) }
+
     var playbackSpeed: Float
         get() = prefs.getFloat(PLAYBACK_SPEED, 1f)
         set(playbackSpeed) = prefs.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()

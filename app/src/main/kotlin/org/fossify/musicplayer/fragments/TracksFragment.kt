@@ -93,12 +93,12 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
 
     private fun bindTracksUi(activity: BaseSimpleActivity, recommendations: List<RecommendedTrack>) {
         val scanning = activity.mediaScanner.isScanning()
-        binding.tracksPlaceholder.text = if (scanning) {
-            context.getString(R.string.loading_files)
-        } else {
-            context.getString(org.fossify.commons.R.string.no_items_found)
-        }
-        binding.tracksPlaceholder.beVisibleIf(tracks.isEmpty())
+        val isDark = LiquidGlassHelper.isDarkThemeColor(context.getProperBackgroundColor())
+        binding.tracksShimmerLoader.configureTheme(isDark)
+        val showShimmer = tracks.isEmpty() && scanning
+        binding.tracksShimmerLoader.beVisibleIf(showShimmer)
+        binding.tracksPlaceholder.text = context.getString(org.fossify.commons.R.string.no_items_found)
+        binding.tracksPlaceholder.beVisibleIf(tracks.isEmpty() && !scanning)
 
         val shouldShowSummary = tracks.isNotEmpty() && !isSearchActive
         binding.tracksSummaryCard.beVisibleIf(shouldShowSummary)

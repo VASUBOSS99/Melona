@@ -140,6 +140,19 @@
     <string name="appearance_and_layout">Appearance &amp; layout</string>
     <string name="library_and_general">Library &amp; general</string>
     <string name="open_equalizer_summary">Bass &amp; treble disks, presets, import</string>
+    <string name="glass_style">Glass style</string>
+    <string name="glass_style_obsidian">Obsidian glass</string>
+    <string name="glass_style_frosted">Frosted glass</string>
+    <string name="accent_color">Accent color</string>
+    <string name="accent_default_sky">Default (Melona Sky)</string>
+    <string name="accent_adaptive">Match album cover</string>
+    <string name="accent_crimson">Crimson rose</string>
+    <string name="accent_emerald">Emerald mint</string>
+    <string name="accent_amethyst">Amethyst</string>
+    <string name="accent_amber">Solar amber</string>
+    <string name="accent_ice">Glacier white</string>
+    <string name="scanning_music">Finding your music…</string>
+    <string name="quick_play">Quick play</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I fast-forward songs?</string>
     <string name="faq_1_text">You can click on the current or max duration texts near the seekbar, that will move the song either backward, or forward.</string>

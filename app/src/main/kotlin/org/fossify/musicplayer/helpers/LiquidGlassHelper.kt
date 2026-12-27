@@ -5,35 +5,70 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import androidx.core.graphics.ColorUtils
+import org.fossify.musicplayer.extensions.config
 import kotlin.math.max
 
 object LiquidGlassHelper {
+    const val DEFAULT_MELONA_ACCENT = 0xFF3B9EFF.toInt()
+    private const val ACCENT_CRIMSON = 0xFFFF4D6D.toInt()
+    private const val ACCENT_EMERALD = 0xFF2EDB9B.toInt()
+    private const val ACCENT_AMETHYST = 0xFF9B72FF.toInt()
+    private const val ACCENT_AMBER = 0xFFFFB547.toInt()
+    private const val ACCENT_ICE = 0xFFE8EEF5.toInt()
+
     private const val DARK_LUMINANCE_THRESHOLD = 0.5
     private const val ROW_CORNER_DP = 14f
     private const val BORDER_WIDTH_DP = 1f
 
-    private const val DARK_BASE_COLOR = 0xFF0B0D14.toInt()
-    private const val LIGHT_BASE_COLOR = 0xFFF5F7FA.toInt()
+    // Deep Mornye-inspired Obsidian dark canvas
+    private const val OBSIDIAN_DARK_BASE = 0xFF050507.toInt()
+    private const val FROST_DARK_BASE = 0xFF10131C.toInt()
+    private const val LIGHT_BASE_COLOR = 0xFFF4F6FA.toInt()
 
-    private const val DARK_GLASS_ACCENT_BLEND = 0.18f
-    private const val LIGHT_GLASS_ACCENT_BLEND = 0.12f
-    private const val DARK_GLASS_ALPHA_CARD = 178
-    private const val LIGHT_GLASS_ALPHA_CARD = 212
-    private const val ACCENT_BORDER_ALPHA = 155
-    private const val AMBIENT_TOP_TINT_DARK = 0.30f
-    private const val AMBIENT_TOP_TINT_LIGHT = 0.20f
-    private const val AMBIENT_MID_ALPHA_DARK = 224
-    private const val AMBIENT_MID_ALPHA_LIGHT = 222
-    private const val AMBIENT_BOTTOM_ALPHA_DARK = 244
-    private const val AMBIENT_BOTTOM_ALPHA_LIGHT = 242
+    private const val DARK_GLASS_ACCENT_BLEND = 0.14f
+    private const val LIGHT_GLASS_ACCENT_BLEND = 0.10f
+    private const val DARK_GLASS_ALPHA_CARD = 190
+    private const val LIGHT_GLASS_ALPHA_CARD = 216
+    private const val ACCENT_BORDER_ALPHA = 165
+    private const val AMBIENT_TOP_TINT_DARK = 0.22f
+    private const val AMBIENT_TOP_TINT_LIGHT = 0.18f
+    private const val AMBIENT_MID_ALPHA_DARK = 236
+    private const val AMBIENT_MID_ALPHA_LIGHT = 228
+    private const val AMBIENT_BOTTOM_ALPHA_DARK = 250
+    private const val AMBIENT_BOTTOM_ALPHA_LIGHT = 244
     private const val AMBIENT_NO_ART_ALPHA = 255
     private const val TRACK_ROW_ALPHA_DARK = 112
     private const val TRACK_ROW_ALPHA_LIGHT = 178
     private const val TRACK_ROW_SELECTED_ALPHA = 176
-    private const val TRACK_ROW_BORDER_ALPHA_DARK = 38
+    private const val TRACK_ROW_BORDER_ALPHA_DARK = 44
     private const val TRACK_ROW_BORDER_ALPHA_LIGHT = 150
     private const val SELECTED_BLEND_MULTIPLIER = 2f
     private const val UNSELECTED_BLEND_DIVISOR = 2f
+
+    @Volatile
+    var activeGlassStyle: Int = GLASS_STYLE_OBSIDIAN
+
+    @Volatile
+    var activeAccentMode: Int = ACCENT_MODE_DEFAULT
+
+    fun syncPreferences(context: Context) {
+        activeGlassStyle = context.config.glassStyle
+        activeAccentMode = context.config.accentColorMode
+    }
+
+    fun isObsidian(): Boolean = activeGlassStyle == GLASS_STYLE_OBSIDIAN
+
+    fun resolveAccentColor(context: Context, artworkAccent: Int): Int {
+        return when (context.config.accentColorMode) {
+            ACCENT_MODE_ADAPTIVE -> if (artworkAccent != 0) artworkAccent else DEFAULT_MELONA_ACCENT
+            ACCENT_MODE_CRIMSON -> ACCENT_CRIMSON
+            ACCENT_MODE_EMERALD -> ACCENT_EMERALD
+            ACCENT_MODE_AMETHYST -> ACCENT_AMETHYST
+            ACCENT_MODE_AMBER -> ACCENT_AMBER
+            ACCENT_MODE_ICE -> ACCENT_ICE
+            else -> DEFAULT_MELONA_ACCENT
+        }
+    }
 
     fun isDarkThemeColor(backgroundColor: Int): Boolean {
         return ColorUtils.calculateLuminance(backgroundColor) < DARK_LUMINANCE_THRESHOLD
@@ -47,7 +82,11 @@ object LiquidGlassHelper {
         cornerRadiusDp: Float = ROW_CORNER_DP
     ): Drawable {
         val isDark = isDarkThemeColor(baseBackgroundColor)
-        val surface = if (isDark) DARK_BASE_COLOR else LIGHT_BASE_COLOR
+        val surface = when {
+            isDark && isObsidian() -> OBSIDIAN_DARK_BASE
+            isDark -> FROST_DARK_BASE
+            else -> LIGHT_BASE_COLOR
+        }
         val blendRatio = if (isSelected) {
             DARK_GLASS_ACCENT_BLEND * SELECTED_BLEND_MULTIPLIER
         } else {
@@ -80,7 +119,11 @@ object LiquidGlassHelper {
         hasArtwork: Boolean
     ): Drawable {
         val isDark = isDarkThemeColor(baseBackgroundColor)
-        val anchor = if (isDark) DARK_BASE_COLOR else LIGHT_BASE_COLOR
+        val anchor = when {
+            isDark && isObsidian() -> OBSIDIAN_DARK_BASE
+            isDark -> FROST_DARK_BASE
+            else -> LIGHT_BASE_COLOR
+        }
         val topMix = ColorUtils.blendARGB(
             anchor,
             accentColor,

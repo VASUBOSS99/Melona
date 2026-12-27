@@ -98,21 +98,23 @@ class MainActivity : SimpleMusicActivity() {
             return
         }
 
+        LiquidGlassHelper.syncPreferences(this)
         updateMenuColors()
         updateTextColors(binding.mainHolder)
         val properTextColor = getProperTextColor()
         val properPrimaryColor = getProperPrimaryColor()
-        val accent = if (currentAccentColor != 0) currentAccentColor else properPrimaryColor
+        val baseAccent = currentAccentColor.takeIf { it != 0 } ?: properPrimaryColor
+        val accent = LiquidGlassHelper.resolveAccentColor(this, baseAccent)
         val isDark = LiquidGlassHelper.isDarkThemeColor(getProperBackgroundColor())
 
         binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, accent, isDark)
         binding.sleepTimerHolder.configureGlass(currentGlassBackdrop, accent, isDark, SLEEP_CARD_CORNER_DP)
         binding.sleepTimerStop.applyColorFilter(properTextColor)
-        binding.loadingProgressBar.setIndicatorColor(properPrimaryColor)
-        binding.loadingProgressBar.trackColor = properPrimaryColor.adjustAlpha(LOWER_ALPHA)
+        binding.loadingProgressBar.setIndicatorColor(accent)
+        binding.loadingProgressBar.trackColor = accent.adjustAlpha(LOWER_ALPHA)
 
         getAllFragments().forEach {
-            it.setupColors(properTextColor, properPrimaryColor)
+            it.setupColors(properTextColor, accent)
         }
 
         if (storedExcludedFolders != config.excludedFolders.hashCode()) {
@@ -183,7 +185,7 @@ class MainActivity : SimpleMusicActivity() {
         binding.mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.sort -> showSortingDialog()
-                R.id.rescan_media -> refreshAllFragments(showProgress = true)
+                R.id.rescan_media -> refreshAllFragments(showProgress = true, forceDeepScan = true)
                 R.id.sleep_timer -> showSleepTimer()
                 R.id.create_new_playlist -> createNewPlaylist()
                 R.id.create_playlist_from_folder -> createPlaylistFromFolder()
@@ -213,21 +215,22 @@ class MainActivity : SimpleMusicActivity() {
     private fun initActivity() {
         bus = EventBus.getDefault()
         bus!!.register(this)
-        // trigger a scan first so that the fragments will accurately reflect the scanning state
-        mediaScanner.scan()
+        LiquidGlassHelper.syncPreferences(this)
         initFragments()
         binding.sleepTimerStop.setOnClickListener { stopSleepTimer() }
-
         refreshAllFragments()
     }
 
-    private fun refreshAllFragments(showProgress: Boolean = config.appRunCount == 1) {
+    private fun refreshAllFragments(
+        showProgress: Boolean = config.appRunCount == 1,
+        forceDeepScan: Boolean = false
+    ) {
         if (showProgress) {
             binding.loadingProgressBar.show()
         }
 
         handleNotificationPermission { granted ->
-            mediaScanner.scan(progress = showProgress && granted) { complete ->
+            mediaScanner.scan(progress = showProgress && granted, forceDeepScan = forceDeepScan) { complete ->
                 runOnUiThread {
                     getAllFragments().forEach {
                         it.setupFragment(this)
@@ -637,8 +640,9 @@ class MainActivity : SimpleMusicActivity() {
     ) {
         val bgColor = getProperBackgroundColor()
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, fallbackAccent)
+        val resolvedAccent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
         currentGlassBackdrop = backdrop
-        currentAccentColor = backdrop.accentColor
+        currentAccentColor = resolvedAccent
 
         if (hasArt) {
             binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
@@ -647,15 +651,15 @@ class MainActivity : SimpleMusicActivity() {
         }
         binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             baseBackgroundColor = bgColor,
-            accentColor = backdrop.accentColor,
+            accentColor = resolvedAccent,
             hasArtwork = hasArt
         )
 
-        binding.currentTrackBar.root.updateGlass(backdrop, backdrop.accentColor, backdrop.isDark)
-        binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), backdrop.accentColor, backdrop.isDark)
-        binding.sleepTimerHolder.configureGlass(backdrop, backdrop.accentColor, backdrop.isDark, SLEEP_CARD_CORNER_DP)
+        binding.currentTrackBar.root.updateGlass(backdrop, resolvedAccent, backdrop.isDark)
+        binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), resolvedAccent, backdrop.isDark)
+        binding.sleepTimerHolder.configureGlass(backdrop, resolvedAccent, backdrop.isDark, SLEEP_CARD_CORNER_DP)
         getAllFragments().forEach {
-            it.setupGlassBackdrop(backdrop, backdrop.accentColor)
+            it.setupGlassBackdrop(backdrop, resolvedAccent)
         }
     }
 }

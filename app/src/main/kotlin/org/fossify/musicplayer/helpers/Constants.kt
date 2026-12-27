@@ -73,6 +73,19 @@ const val SHOW_RECOMMENDATIONS = "show_recommendations"
 const val RECOMMENDATIONS_EXPANDED = "recommendations_expanded"
 const val AUTO_FETCH_LYRICS = "auto_fetch_lyrics"
 const val LYRICS_TEXT_SCALE = "lyrics_text_scale"
+const val GLASS_STYLE = "glass_style"
+const val ACCENT_COLOR_MODE = "accent_color_mode"
+
+const val GLASS_STYLE_OBSIDIAN = 0
+const val GLASS_STYLE_FROSTED = 1
+
+const val ACCENT_MODE_DEFAULT = 0
+const val ACCENT_MODE_ADAPTIVE = 1
+const val ACCENT_MODE_CRIMSON = 2
+const val ACCENT_MODE_EMERALD = 3
+const val ACCENT_MODE_AMETHYST = 4
+const val ACCENT_MODE_AMBER = 5
+const val ACCENT_MODE_ICE = 6
 
 const val SEEK_INTERVAL_MS = 10000L
 const val SEEK_INTERVAL_S = 10

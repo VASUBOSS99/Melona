@@ -93,6 +93,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         private const val ART_MAX_HEIGHT_RATIO = 0.35f
         private const val BG_BLUR_RADIUS = 64f
         private const val PLAY_HOLDER_TINT_ALPHA = 128
+        private const val MAX_FORMAT_EXT_LEN = 4
     }
 
     private var isThirdPartyIntent = false
@@ -165,6 +166,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
     override fun onResume() {
         super.onResume()
+        LiquidGlassHelper.syncPreferences(this)
         updateTextColors(binding.activityTrackHolder)
         val textColor = getProperTextColor()
         binding.activityTrackTitle.setTextColor(textColor)
@@ -207,6 +209,8 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.apply {
             activityTrackTitle.text = track.title
             activityTrackArtist.text = track.artist
+            val ext = track.path.substringAfterLast('.', "").uppercase()
+            activityTrackFormatBadge.text = if (ext.length in 2..MAX_FORMAT_EXT_LEN) ext else "AUDIO"
             activityTrackTitle.setOnLongClickListener {
                 copyToClipboard(activityTrackTitle.value)
                 true
@@ -270,8 +274,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     ) {
         val bgColor = getProperBackgroundColor()
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, fallbackAccent)
+        val resolvedAccent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
         currentBackdrop = backdrop
-        currentAccentColor = backdrop.accentColor
+        currentAccentColor = resolvedAccent
 
         val textColor = getProperTextColor()
         val isDark = backdrop.isDark
@@ -282,39 +287,40 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             binding.activityTrackBgArt.setImageDrawable(null)
         }
         binding.activityTrackBgScrim.background =
-            LiquidGlassHelper.createAmbientScrimDrawable(bgColor, backdrop.accentColor, hasArt)
+            LiquidGlassHelper.createAmbientScrimDrawable(bgColor, resolvedAccent, hasArt)
 
         binding.activityTrackControlsCard.configureGlass(
             backdrop = backdrop,
-            accentColor = backdrop.accentColor,
+            accentColor = resolvedAccent,
             isDark = isDark,
             cornerRadiusDp = CONTROLS_CORNER_DP
         )
         binding.nextTrackHolder.configureGlass(
             backdrop = backdrop,
-            accentColor = backdrop.accentColor,
+            accentColor = resolvedAccent,
             isDark = isDark,
             cornerRadiusDp = UP_NEXT_CORNER_DP
         )
         binding.activityTrackSpeedClickArea.configureGlass(
             backdrop = backdrop,
-            accentColor = backdrop.accentColor,
+            accentColor = resolvedAccent,
             isDark = isDark,
             isPill = true
         )
-        binding.activityTrackProgressbar.configureGlass(backdrop, backdrop.accentColor, isDark)
-        binding.activityTrackTransportCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
-        binding.activityTrackActionsCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
+        binding.activityTrackProgressbar.configureGlass(backdrop, resolvedAccent, isDark)
+        binding.activityTrackTransportCluster.configureGlass(backdrop, resolvedAccent, isDark)
+        binding.activityTrackActionsCluster.configureGlass(backdrop, resolvedAccent, isDark)
         if (::lyricsController.isInitialized) {
-            lyricsController.applyTheme(backdrop, backdrop.accentColor, isDark)
+            lyricsController.applyTheme(backdrop, resolvedAccent, isDark)
         }
 
         val playCircleBg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(ColorUtils.setAlphaComponent(backdrop.accentColor, PLAY_HOLDER_TINT_ALPHA))
+            setColor(ColorUtils.setAlphaComponent(resolvedAccent, PLAY_HOLDER_TINT_ALPHA))
         }
         binding.activityTrackPlayPauseHolder.background = playCircleBg
 
+        binding.activityTrackFormatBadge.setTextColor(textColor)
         binding.activityTrackSpeed.setTextColor(textColor)
         binding.activityTrackSpeedIcon.applyColorFilter(textColor)
         binding.activityTrackQueueLabel.setTextColor(textColor)
