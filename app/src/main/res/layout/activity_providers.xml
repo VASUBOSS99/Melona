@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/providers_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/providers_bg_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.55"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
+    <org.fossify.musicplayer.views.MelonaAmbientMeshView
+        android:id="@+id/providers_ambient_mesh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/providers_bg_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <RelativeLayout
+            android:id="@+id/providers_header"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="18dp">
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/providers_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="12dp"
+                android:layout_toStartOf="@+id/providers_close_btn"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-bold"
+                android:maxLines="1"
+                android:text="@string/providers_and_extensions"
+                android:textSize="22sp" />
+
+            <org.fossify.musicplayer.views.LiquidGlassFrame
+                android:id="@+id/providers_close_btn"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/providers_close_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/close"
+                    android:src="@drawable/ic_cross_vector" />
+            </org.fossify.musicplayer.views.LiquidGlassFrame>
+        </RelativeLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/providers_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="28dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <org.fossify.musicplayer.views.LiquidGlassFrame
+                    android:id="@+id/providers_actions_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/providers_intro"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.78"
+                            android:text="@string/providers_intro"
+                            android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/providers_import_files_btn"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:text="@string/import_audio_files"
+                                android:textSize="12.5sp" />
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/providers_import_folder_btn"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:text="@string/import_audio_folder"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/providers_add_custom_btn"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="10dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:text="@string/add_custom_provider"
+                            android:textSize="13.5sp" />
+                    </LinearLayout>
+                </org.fossify.musicplayer.views.LiquidGlassFrame>
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/providers_priority_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginBottom="10dp"
+                    android:alpha="0.72"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.06"
+                    android:text="@string/provider_priority_header"
+                    android:textSize="11.5sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/providers_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</FrameLayout>

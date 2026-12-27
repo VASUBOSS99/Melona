@@ -149,6 +149,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(DOWNLOADER_QUALITY, 0)
         set(index) = prefs.edit { putInt(DOWNLOADER_QUALITY, index) }
 
+    var providersConfigJson: String
+        get() = prefs.getString(PROVIDERS_CONFIG_JSON, "") ?: ""
+        set(json) = prefs.edit { putString(PROVIDERS_CONFIG_JSON, json) }
+
+    var customProvidersJson: String
+        get() = prefs.getString(CUSTOM_PROVIDERS_JSON, "[]") ?: "[]"
+        set(json) = prefs.edit { putString(CUSTOM_PROVIDERS_JSON, json) }
+
     var playbackSpeed: Float
         get() = prefs.getFloat(PLAYBACK_SPEED, 1f)
         set(playbackSpeed) = prefs.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()

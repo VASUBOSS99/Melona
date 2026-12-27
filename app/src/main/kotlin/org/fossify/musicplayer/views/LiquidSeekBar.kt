@@ -54,6 +54,7 @@ class LiquidSeekBar @JvmOverloads constructor(
         private const val PILL_CORNER_DP = 999f
         private const val DEFAULT_MAX = 100
         private const val TWO = 2f
+        private const val BEAT_GLOW_BOOST = 0.35f
     }
 
     private val density = resources.displayMetrics.density
@@ -62,9 +63,11 @@ class LiquidSeekBar @JvmOverloads constructor(
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trackRect = RectF()
     private val glowRect = RectF()
     private val fillRect = RectF()
+    private val waveRect = RectF()
 
     private val pressSpring = ViscousSpring(0f, ViscousSpring.STIFFNESS_SQUISH, ViscousSpring.DAMPING_SQUISH)
     private val thumbXSpring = ViscousSpring(0f, ViscousSpring.STIFFNESS_LENS, ViscousSpring.DAMPING_LENS)
@@ -75,12 +78,14 @@ class LiquidSeekBar @JvmOverloads constructor(
     private var isDragging = false
     private var lastFrameNanos = 0L
     private var animating = false
+    private var waveformBars: FloatArray? = null
+    private var beatEnergy: Float = 0f
 
     var max: Int = DEFAULT_MAX
         set(value) {
             field = value.coerceAtLeast(1)
             progress = progress.coerceIn(0, field)
-            syncThumbToProgress(animate = false)
+            syncThumbToProgress()
         }
 
     var progress: Int = 0
@@ -89,7 +94,7 @@ class LiquidSeekBar @JvmOverloads constructor(
             if (field != clamped) {
                 field = clamped
                 if (!isDragging) {
-                    syncThumbToProgress(animate = false)
+                    syncThumbToProgress()
                 }
             }
         }
@@ -103,9 +108,15 @@ class LiquidSeekBar @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setWaveform(bars: FloatArray?, beat: Float) {
+        waveformBars = bars
+        beatEnergy = beat.coerceIn(0f, 1f)
+        invalidate()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        syncThumbToProgress(animate = false)
+        syncThumbToProgress()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -118,25 +129,25 @@ class LiquidSeekBar @JvmOverloads constructor(
                 pressSpring.target = 1f
                 listener?.onStartTrackingTouch(this)
                 updateProgressFromTouch(event.x)
-                startSpringLoop()
-                return true
             }
             MotionEvent.ACTION_MOVE -> {
                 updateProgressFromTouch(event.x)
-                startSpringLoop()
-                return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
                 isDragging = false
                 pressSpring.target = 0f
                 listener?.onStopTrackingTouch(this)
-                startSpringLoop()
                 performClick()
-                return true
             }
+            else -> return super.onTouchEvent(event)
         }
-        return super.onTouchEvent(event)
+        if (!animating) {
+            animating = true
+            lastFrameNanos = 0L
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+        return true
     }
 
     override fun performClick(): Boolean {
@@ -155,27 +166,13 @@ class LiquidSeekBar @JvmOverloads constructor(
         thumbXSpring.target = pad + usableW * ratio
     }
 
-    private fun syncThumbToProgress(animate: Boolean) {
+    private fun syncThumbToProgress() {
         if (width <= 0) return
         val pad = HORIZONTAL_PAD_DP * density
         val usableW = (width - pad * TWO).coerceAtLeast(1f)
         val ratio = progress.toFloat() / max.toFloat().coerceAtLeast(1f)
-        val targetX = pad + usableW * ratio
-        if (animate) {
-            thumbXSpring.target = targetX
-            startSpringLoop()
-        } else {
-            thumbXSpring.snapTo(targetX)
-            invalidate()
-        }
-    }
-
-    private fun startSpringLoop() {
-        if (!animating) {
-            animating = true
-            lastFrameNanos = 0L
-            Choreographer.getInstance().postFrameCallback(this)
-        }
+        thumbXSpring.snapTo(pad + usableW * ratio)
+        invalidate()
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -206,10 +203,17 @@ class LiquidSeekBar @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
 
         val pad = HORIZONTAL_PAD_DP * density
+        val usableW = (width - pad * TWO).coerceAtLeast(1f)
         val centerY = height * HALF
         val pVal = pressSpring.value
         val trackH = (TRACK_HEIGHT_REST_DP + (TRACK_HEIGHT_ACTIVE_DP - TRACK_HEIGHT_REST_DP) * pVal) * density
         val trackRadius = trackH * HALF
+        val thumbCx = thumbXSpring.value.coerceIn(pad, width - pad)
+
+        drawSeekWaveform(
+            canvas, waveformBars, pad, usableW, centerY, height.toFloat(),
+            thumbCx, density, accentColor, isDarkTheme, wavePaint, waveRect
+        )
 
         trackRect.set(pad, centerY - trackRadius, width - pad, centerY + trackRadius)
         trackPaint.color = ColorUtils.setAlphaComponent(
@@ -218,9 +222,11 @@ class LiquidSeekBar @JvmOverloads constructor(
         )
         canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackPaint)
 
-        val thumbCx = thumbXSpring.value.coerceIn(pad, width - pad)
-        val glowPad = GLOW_PAD_DP * density * (HALF + pVal * HALF)
-        val glowAlpha = (TRACK_GLOW_ALPHA_REST + (TRACK_GLOW_ALPHA_ACTIVE - TRACK_GLOW_ALPHA_REST) * pVal).toInt()
+        val glowScale = (HALF + pVal * HALF) + beatEnergy * BEAT_GLOW_BOOST
+        val glowPad = GLOW_PAD_DP * density * glowScale
+        val glowAlpha = (TRACK_GLOW_ALPHA_REST + (TRACK_GLOW_ALPHA_ACTIVE - TRACK_GLOW_ALPHA_REST) * pVal)
+            .toInt()
+            .coerceIn(0, FULL_ALPHA)
         glowRect.set(pad, centerY - trackRadius - glowPad, thumbCx + glowPad, centerY + trackRadius + glowPad)
         glowPaint.color = ColorUtils.setAlphaComponent(accentColor, glowAlpha)
         canvas.drawRoundRect(glowRect, trackRadius + glowPad, trackRadius + glowPad, glowPaint)
@@ -244,9 +250,54 @@ class LiquidSeekBar @JvmOverloads constructor(
         glassSpec.isDark = isDarkTheme
         glassSpec.touchX = thumbCx
         glassSpec.touchY = centerY
-        glassSpec.touchStrength = HALF + pVal * HALF
+        glassSpec.touchStrength = (HALF + pVal * HALF + beatEnergy * BEAT_GLOW_BOOST).coerceIn(0f, 1f)
         glassSpec.velocityX = thumbXSpring.velocity
         glassSpec.velocityY = 0f
         renderer.drawGlassRoundedRect(canvas, this, glassSpec)
+    }
+}
+
+private const val FULL_ALPHA = 255
+private const val TOP_HALF = 0.5f
+private const val TOP_WAVE_BAR_WIDTH_DP = 2.4f
+private const val TOP_WAVE_BAR_ALPHA_ACTIVE = 142
+private const val TOP_WAVE_BAR_ALPHA_IDLE_DARK = 54
+private const val TOP_WAVE_BAR_ALPHA_IDLE_LIGHT = 38
+private const val TOP_WAVE_MAX_HEIGHT_RATIO = 0.62f
+private const val TOP_WAVE_MIN_HEIGHT_DP = 2.5f
+
+@Suppress("LongParameterList")
+private fun drawSeekWaveform(
+    canvas: Canvas,
+    bars: FloatArray?,
+    pad: Float,
+    usableW: Float,
+    centerY: Float,
+    viewHeight: Float,
+    thumbCx: Float,
+    density: Float,
+    accentColor: Int,
+    isDarkTheme: Boolean,
+    wavePaint: Paint,
+    waveRect: RectF
+) {
+    if (bars == null || bars.isEmpty()) return
+    val count = bars.size
+    val step = usableW / count.toFloat()
+    val halfBarW = (TOP_WAVE_BAR_WIDTH_DP * density) * TOP_HALF
+    val maxBarH = viewHeight * TOP_WAVE_MAX_HEIGHT_RATIO
+    val minBarH = TOP_WAVE_MIN_HEIGHT_DP * density
+    val activeColor = ColorUtils.setAlphaComponent(accentColor, TOP_WAVE_BAR_ALPHA_ACTIVE)
+    val idleColor = ColorUtils.setAlphaComponent(
+        if (isDarkTheme) Color.WHITE else Color.BLACK,
+        if (isDarkTheme) TOP_WAVE_BAR_ALPHA_IDLE_DARK else TOP_WAVE_BAR_ALPHA_IDLE_LIGHT
+    )
+    for (i in 0 until count) {
+        val cx = pad + step * (i + TOP_HALF)
+        val barH = minBarH + bars[i].coerceIn(0f, 1f) * (maxBarH - minBarH)
+        val halfH = barH * TOP_HALF
+        wavePaint.color = if (cx <= thumbCx) activeColor else idleColor
+        waveRect.set(cx - halfBarW, centerY - halfH, cx + halfBarW, centerY + halfH)
+        canvas.drawRoundRect(waveRect, halfBarW, halfBarW, wavePaint)
     }
 }

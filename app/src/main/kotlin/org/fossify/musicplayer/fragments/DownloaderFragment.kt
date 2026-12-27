@@ -1,23 +1,24 @@
 package org.fossify.musicplayer.fragments
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.util.AttributeSet
 import android.view.inputmethod.EditorInfo
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getProperPrimaryColor
-import org.fossify.musicplayer.extensions.viewBinding
-import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.activities.MainActivity
+import org.fossify.musicplayer.activities.ProvidersActivity
 import org.fossify.musicplayer.activities.SimpleActivity
 import org.fossify.musicplayer.adapters.DownloaderQueueAdapter
+import org.fossify.musicplayer.adapters.RemoteTrackAdapter
 import org.fossify.musicplayer.databinding.FragmentDownloaderBinding
 import org.fossify.musicplayer.extensions.config
-import org.fossify.musicplayer.helpers.DownloaderRepository
+import org.fossify.musicplayer.extensions.viewBinding
+import org.fossify.musicplayer.helpers.BatchDownloadManager
+import org.fossify.musicplayer.helpers.DownloaderFragmentActions
 import org.fossify.musicplayer.helpers.DownloaderUiHelper
 import org.fossify.musicplayer.helpers.GlassToastType
 import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
@@ -25,22 +26,22 @@ import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.LiquidGlassToast
 import org.fossify.musicplayer.helpers.MicroSpringHelper
 import org.fossify.musicplayer.models.AudioQuality
-import org.fossify.musicplayer.models.DownloadPreview
 import org.fossify.musicplayer.models.DownloadQueueItem
-import org.fossify.musicplayer.models.DownloadStatus
-import java.util.UUID
+import org.fossify.musicplayer.models.RemoteTrackResult
 
 class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
     MyViewPagerFragment(context, attributeSet) {
 
     private val binding by viewBinding(FragmentDownloaderBinding::bind)
     private val queueItems = ArrayList<DownloadQueueItem>()
+    private val searchResults = ArrayList<RemoteTrackResult>()
     private var queueAdapter: DownloaderQueueAdapter? = null
+    private var resultsAdapter: RemoteTrackAdapter? = null
     private var hostActivity: BaseSimpleActivity? = null
     private var currentBackdrop: LiquidGlassBackdrop? = null
     private var currentAccent: Int = LiquidGlassHelper.DEFAULT_MELONA_ACCENT
-    private var currentPreviews: List<DownloadPreview> = emptyList()
     private var selectedQuality: AudioQuality = AudioQuality.MP3_320
+    private var allSelected = false
     private var initialized = false
 
     override fun setupFragment(activity: BaseSimpleActivity) {
@@ -70,18 +71,7 @@ class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
     }
 
     override fun onSortOpen(activity: SimpleActivity) {
-        val host = hostActivity ?: return
-        DownloaderUiHelper.openApiConfigModal(host, currentAccent) { saved ->
-            LiquidGlassToast.show(
-                host,
-                if (saved) context.getString(R.string.downloader_api_saved) else "API URL cleared",
-                if (saved) GlassToastType.SUCCESS else GlassToastType.INFO,
-                currentBackdrop
-            )
-            if (saved && binding.downloaderUrlInput.text?.isNotBlank() == true) {
-                fetchEnteredLink()
-            }
-        }
+        activity.startActivity(Intent(activity, ProvidersActivity::class.java))
     }
 
     override fun setupColors(textColor: Int, adjustedPrimaryColor: Int) {
@@ -94,9 +84,18 @@ class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
         currentAccent = if (accentColor != 0) accentColor else context.getProperPrimaryColor()
         DownloaderUiHelper.applyTheme(binding, context, backdrop, currentAccent, selectedQuality)
         queueAdapter?.updateAccent(currentAccent)
+        resultsAdapter?.updateAccent(currentAccent)
     }
 
     private fun setupQueueAndControls() {
+        val onBatchProgress: (Int, Boolean) -> Unit = { percent, active ->
+            binding.downloaderBatchProgress.isVisible = active || percent > 0
+            binding.downloaderBatchProgress.setState(percent, isIndeterminate = false, isActive = active)
+            binding.downloaderCancelAllBtn.isVisible = active
+        }
+        val onSelectionChanged: (Int) -> Unit = { count ->
+            binding.downloaderDownloadSelectedBtn.text = if (count > 0) "Download ($count)" else "Download All"
+        }
         queueAdapter = DownloaderQueueAdapter(
             items = queueItems,
             onPlayClick = { item ->
@@ -110,23 +109,41 @@ class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
                 (hostActivity as? MainActivity)?.exportDownloadedAudio(uri, name)
             }
         )
+        resultsAdapter = RemoteTrackAdapter(
+            items = searchResults,
+            onRowClick = { item ->
+                item.selected = !item.selected
+                val idx = searchResults.indexOf(item)
+                if (idx >= 0) resultsAdapter?.notifyItemChanged(idx)
+                onSelectionChanged(resultsAdapter?.selectedCount() ?: 0)
+            },
+            onSelectionChanged = onSelectionChanged
+        )
         binding.downloaderQueueList.layoutManager = LinearLayoutManager(context)
         binding.downloaderQueueList.adapter = queueAdapter
+        binding.downloaderResultsList.layoutManager = LinearLayoutManager(context)
+        binding.downloaderResultsList.adapter = resultsAdapter
         DownloaderUiHelper.syncQueueHeader(binding, queueItems.size)
+        attachButtonListeners(onBatchProgress)
+    }
 
+    private fun attachButtonListeners(onBatchProgress: (Int, Boolean) -> Unit) {
+        val buildCtx: (BaseSimpleActivity) -> org.fossify.musicplayer.helpers.DownloaderActionContext = { host ->
+            org.fossify.musicplayer.helpers.DownloaderActionContext(
+                host, context, binding, queueItems, queueAdapter, searchResults,
+                resultsAdapter, selectedQuality, currentBackdrop, onBatchProgress
+            )
+        }
+        val submit = { hostActivity?.let { DownloaderFragmentActions.submitQueryOrLink(buildCtx(it)) } }
         listOf(
-            binding.downloaderApiBtn,
-            binding.downloaderPasteBtn,
-            binding.downloaderFetchBtn,
-            binding.qualityMp3320,
-            binding.qualityMp3128,
-            binding.qualityM4a,
-            binding.downloaderPrimaryAction,
-            binding.downloaderSecondaryAction
+            binding.downloaderApiBtn, binding.downloaderPasteBtn, binding.downloaderFetchBtn,
+            binding.downloaderSelectAllBtn, binding.downloaderDownloadSelectedBtn, binding.downloaderCancelAllBtn,
+            binding.qualityMp3320, binding.qualityMp3128, binding.qualityM4a,
+            binding.downloaderPrimaryAction, binding.downloaderSecondaryAction
         ).forEach { MicroSpringHelper.attachSpringPress(it, MicroSpringHelper.SCALE_BUTTON) }
 
         binding.downloaderApiBtn.setOnClickListener {
-            (hostActivity as? SimpleActivity)?.let(::onSortOpen)
+            hostActivity?.startActivity(Intent(hostActivity, ProvidersActivity::class.java))
         }
         binding.downloaderPasteBtn.setOnClickListener {
             val pasted = DownloaderUiHelper.readClipboardText(context)
@@ -139,13 +156,26 @@ class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
             } else {
                 binding.downloaderUrlInput.setText(pasted)
                 binding.downloaderUrlInput.setSelection(pasted.length)
-                fetchEnteredLink()
+                submit()
             }
         }
-        binding.downloaderFetchBtn.setOnClickListener { fetchEnteredLink() }
+        binding.downloaderFetchBtn.setOnClickListener { submit() }
+        binding.downloaderSelectAllBtn.setOnClickListener {
+            allSelected = !allSelected
+            resultsAdapter?.selectAll(allSelected)
+            binding.downloaderSelectAllBtn.text = if (allSelected) "Clear" else "Select All"
+        }
+        binding.downloaderDownloadSelectedBtn.setOnClickListener {
+            hostActivity?.let { DownloaderFragmentActions.enqueueSelected(buildCtx(it)) }
+        }
+        binding.downloaderCancelAllBtn.setOnClickListener {
+            hostActivity?.let { host ->
+                BatchDownloadManager.cancelAll(host, queueItems, queueAdapter, onBatchProgress, currentBackdrop)
+            }
+        }
         binding.downloaderUrlInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
-                fetchEnteredLink()
+                submit()
                 true
             } else {
                 false
@@ -160,88 +190,6 @@ class DownloaderFragment(context: Context, attributeSet: AttributeSet) :
                 selectedQuality = q
                 context.config.downloaderQuality = q.ordinal
                 DownloaderUiHelper.styleQualityChips(binding, context, currentAccent, selectedQuality)
-            }
-        }
-    }
-
-    private fun fetchEnteredLink() {
-        val raw = binding.downloaderUrlInput.text?.toString()?.trim().orEmpty()
-        val activity = hostActivity ?: return
-        if (raw.isEmpty()) {
-            LiquidGlassToast.show(
-                activity, context.getString(R.string.downloader_invalid_link), GlassToastType.ERROR, currentBackdrop
-            )
-            return
-        }
-        val tempId = UUID.randomUUID().toString()
-        queueItems.add(0, DownloaderUiHelper.buildPendingItem(tempId, raw, selectedQuality))
-        queueAdapter?.notifyItemInserted(0)
-        DownloaderUiHelper.syncQueueHeader(binding, queueItems.size)
-
-        ensureBackgroundThread {
-            val result = DownloaderRepository.fetchPreviews(context, raw, selectedQuality)
-            activity.runOnUiThread {
-                result.onSuccess { previews ->
-                    DownloaderUiHelper.removeQueueById(queueItems, queueAdapter, binding, tempId)
-                    currentPreviews = previews
-                    bindPreviewCard(previews.first(), previews.size)
-                    val first = previews.first()
-                    val msg = if (!first.requiresApi) {
-                        "Ready (${previews.size} item${if (previews.size > 1) "s" else ""})"
-                    } else {
-                        "Spotify preview loaded"
-                    }
-                    val type = if (!first.requiresApi) GlassToastType.SUCCESS else GlassToastType.INFO
-                    LiquidGlassToast.show(activity, msg, type, currentBackdrop)
-                }.onFailure { err ->
-                    DownloaderUiHelper.updateQueueById(queueItems, queueAdapter, tempId) { item ->
-                        item.status = DownloadStatus.FAILED
-                        item.statusNote = err.message ?: "Unable to resolve link"
-                    }
-                    LiquidGlassToast.show(
-                        activity, err.message ?: "Network error", GlassToastType.ERROR, currentBackdrop
-                    )
-                }
-            }
-        }
-    }
-
-    private fun bindPreviewCard(preview: DownloadPreview, totalCount: Int) {
-        DownloaderUiHelper.bindPreview(binding, preview, totalCount)
-        if (preview.requiresApi) {
-            binding.downloaderPrimaryAction.setOnClickListener {
-                (hostActivity as? SimpleActivity)?.let(::onSortOpen)
-            }
-            binding.downloaderSecondaryAction.setOnClickListener {
-                try {
-                    hostActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(preview.canonicalUrl)))
-                } catch (ignored: ActivityNotFoundException) {
-                    hostActivity?.let {
-                        LiquidGlassToast.show(
-                            it, "No app available to open link", GlassToastType.ERROR, currentBackdrop
-                        )
-                    }
-                }
-            }
-        } else {
-            binding.downloaderPrimaryAction.setOnClickListener {
-                val activity = hostActivity ?: return@setOnClickListener
-                currentPreviews.forEach { itemPreview ->
-                    val withQuality = itemPreview.copy(quality = selectedQuality)
-                    val id = UUID.randomUUID().toString()
-                    queueItems.add(
-                        0,
-                        DownloadQueueItem(
-                            id, withQuality.title, withQuality.artist, withQuality.coverUrl,
-                            withQuality.sourceUrl, withQuality.quality, DownloadStatus.FINDING_AUDIO
-                        )
-                    )
-                    queueAdapter?.notifyItemInserted(0)
-                    DownloaderUiHelper.syncQueueHeader(binding, queueItems.size)
-                    DownloaderUiHelper.executeDownloadJob(
-                        activity, context, queueItems, queueAdapter, id, withQuality, currentBackdrop
-                    )
-                }
             }
         }
     }

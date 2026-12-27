@@ -110,6 +110,75 @@
 
         </org.fossify.musicplayer.views.LiquidGlassFrame>
 
+        <org.fossify.musicplayer.views.LiquidGlassFrame
+            android:id="@+id/main_unified_search_card"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="10dp"
+            android:elevation="20dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/main_bottom_dock_stack"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/main_unified_search_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:textSize="11.5sp"
+                        tools:text="Cloud Results (4)" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/main_unified_cache_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="6dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/cache_all"
+                        android:textSize="11.5sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/main_unified_close_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="@string/close"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/main_unified_search_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp" />
+            </LinearLayout>
+        </org.fossify.musicplayer.views.LiquidGlassFrame>
+
         <LinearLayout
             android:id="@+id/main_bottom_dock_stack"
             android:layout_width="match_parent"

@@ -81,6 +81,8 @@ const val SELECTED_MUSIC_FOLDER_LABEL = "selected_music_folder_label"
 const val DOWNLOADER_API_URL = "downloader_api_url"
 const val DOWNLOADER_QUALITY = "downloader_quality"
 const val DOWNLOADER_TAB_MIGRATED = "downloader_tab_migrated"
+const val PROVIDERS_CONFIG_JSON = "providers_config_json"
+const val CUSTOM_PROVIDERS_JSON = "custom_providers_json"
 
 const val GLASS_STYLE_OBSIDIAN = 0
 const val GLASS_STYLE_FROSTED = 1

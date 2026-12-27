@@ -25,6 +25,7 @@ import com.bumptech.glide.request.RequestOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.fossify.commons.extensions.applyColorFilter
@@ -42,6 +43,7 @@ import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.MEDIUM_ALPHA
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.databinding.ActivityTrackBinding
 import org.fossify.musicplayer.extensions.config
@@ -61,16 +63,21 @@ import org.fossify.musicplayer.extensions.toMediaItem
 import org.fossify.musicplayer.extensions.toTrack
 import org.fossify.musicplayer.extensions.updatePlayPauseIcon
 import org.fossify.musicplayer.fragments.PlaybackSpeedFragment
+import org.fossify.musicplayer.helpers.AudioTelemetryHelper
+import org.fossify.musicplayer.helpers.AudioVisualizerHelper
 import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.PlaybackSetting
+import org.fossify.musicplayer.helpers.QuickEqualizerDrawerHelper
 import org.fossify.musicplayer.helpers.SEEK_INTERVAL_S
 import org.fossify.musicplayer.helpers.TrackLyricsController
+import org.fossify.musicplayer.helpers.TrackVisualEffectsHelper
 import org.fossify.musicplayer.interfaces.PlaybackSpeedListener
 import org.fossify.musicplayer.models.Track
 import org.fossify.musicplayer.playback.CustomCommands
 import org.fossify.musicplayer.playback.PlaybackService
+import org.fossify.musicplayer.playback.SimpleEqualizer
 import org.fossify.musicplayer.views.LiquidSeekBar
 import java.text.DecimalFormat
 import kotlin.math.min
@@ -96,7 +103,6 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         private const val ART_MAX_HEIGHT_RATIO = 0.35f
         private const val BG_BLUR_RADIUS = 64f
         private const val PLAY_HOLDER_TINT_ALPHA = 128
-        private const val MAX_FORMAT_EXT_LEN = 4
     }
 
     private var isThirdPartyIntent = false
@@ -104,6 +110,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     private var currentBackdrop: LiquidGlassBackdrop? = null
     private lateinit var nextTrackPlaceholder: Drawable
     private lateinit var lyricsController: TrackLyricsController
+    private lateinit var eqDrawerHelper: QuickEqualizerDrawerHelper
+    private var visualizerHelper: AudioVisualizerHelper? = null
+    private var activeTrackKey: String = ""
 
     private val lrcPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && ::lyricsController.isInitialized) {
@@ -135,7 +144,13 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             onSeekToMs = { ms -> withPlayer { seekTo(ms) } },
             onPickLrcFile = { lrcPickerLauncher.launch(arrayOf("text/*", "*/*")) }
         )
+        eqDrawerHelper = QuickEqualizerDrawerHelper(this, binding)
+        visualizerHelper = AudioVisualizerHelper { bars, beat ->
+            binding.activityTrackProgressbar.setWaveform(bars, beat)
+            TrackVisualEffectsHelper.applyBeatPulse(binding.activityTrackArtGlow, beat)
+        }
         setupArtCardFrame()
+        TrackVisualEffectsHelper.attachArtTiltParallax(binding.activityTrackArtCard)
         setupButtons()
         setupViscousDismiss()
 
@@ -167,6 +182,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackArtCard.clipToOutline = true
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onResume() {
         super.onResume()
         LiquidGlassHelper.syncPreferences(this)
@@ -176,23 +192,29 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackArtist.setTextColor(textColor)
         binding.activityTrackToolbar.navigationIcon?.applyColorFilter(textColor)
         applyGlassTheme(currentBackdrop, currentAccentColor, hasArt = binding.activityTrackBgArt.drawable != null)
+        visualizerHelper?.start(SimpleEqualizer.activeAudioSessionId, PlaybackService.isPlaying)
         updatePlayerState()
         updateTrackInfo()
     }
 
     override fun onPause() {
         super.onPause()
+        visualizerHelper?.stop()
         cancelProgressUpdate()
     }
 
     override fun onStop() {
         super.onStop()
+        visualizerHelper?.stop()
         cancelProgressUpdate()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        visualizerHelper?.stop()
         cancelProgressUpdate()
+        seekJob?.cancel()
+        scope.cancel()
         if (isThirdPartyIntent && !isChangingConfigurations) {
             withPlayer {
                 if (!isReallyPlaying) {
@@ -205,6 +227,8 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     private fun setupTrackInfo(item: MediaItem?) {
         val track = item?.toTrack() ?: return
 
+        val key = "${track.mediaStoreId}|${track.path}"
+        activeTrackKey = key
         setupTopArt(track)
         if (::lyricsController.isInitialized) {
             lyricsController.bindTrack(track)
@@ -212,8 +236,17 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.apply {
             activityTrackTitle.text = track.title
             activityTrackArtist.text = track.artist
-            val ext = track.path.substringAfterLast('.', "").uppercase()
-            activityTrackFormatBadge.text = if (ext.length in 2..MAX_FORMAT_EXT_LEN) ext else "AUDIO"
+            activityTrackFormatBadge.text = AudioTelemetryHelper.getCachedOrQuickLabel(track)
+            ensureBackgroundThread {
+                val badge = AudioTelemetryHelper.inspectTrack(track)
+                runOnUiThread {
+                    ensureActivityNotDestroyed {
+                        if (activeTrackKey == key) {
+                            activityTrackFormatBadge.text = badge
+                        }
+                    }
+                }
+            }
             activityTrackTitle.setOnLongClickListener {
                 copyToClipboard(activityTrackTitle.value)
                 true
@@ -259,7 +292,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             if (::lyricsController.isInitialized) lyricsController.toggle()
         }
         activityTrackEqualizerPill.setOnClickListener {
-            startActivity(Intent(applicationContext, EqualizerActivity::class.java))
+            if (::eqDrawerHelper.isInitialized) eqDrawerHelper.toggle()
         }
         setupShuffleButton()
         setupPlaybackSettingButton()
@@ -330,6 +363,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackActionsCluster.configureGlass(backdrop, resolvedAccent, isDark)
         if (::lyricsController.isInitialized) {
             lyricsController.applyTheme(backdrop, resolvedAccent, isDark)
+        }
+        if (::eqDrawerHelper.isInitialized) {
+            eqDrawerHelper.applyTheme(backdrop, resolvedAccent, isDark)
         }
 
         val playCircleBg = GradientDrawable().apply {
@@ -651,6 +687,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             } else {
                 cancelProgressUpdate()
             }
+            visualizerHelper?.setPlaying(isPlaying)
 
             updateProgress(currentPosition)
             updatePlayPause(isPlaying)

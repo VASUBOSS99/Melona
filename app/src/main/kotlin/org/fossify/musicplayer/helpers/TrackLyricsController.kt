@@ -135,19 +135,21 @@ class TrackLyricsController(
 
     private fun setVisible(visible: Boolean) {
         isVisible = visible
+        binding.activityTrackLyricsCard.animate().cancel()
+        binding.activityTrackArtCard.animate().cancel()
         if (visible) {
             binding.activityTrackLyricsCard.alpha = 0f
             binding.activityTrackLyricsCard.beVisible()
             binding.activityTrackLyricsCard.animate().alpha(1f).setDuration(FADE_MS).start()
             binding.activityTrackArtCard.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
-                binding.activityTrackArtCard.beGone()
+                if (isVisible) binding.activityTrackArtCard.beGone()
             }.start()
         } else {
             binding.activityTrackArtCard.alpha = 0f
             binding.activityTrackArtCard.beVisible()
             binding.activityTrackArtCard.animate().alpha(1f).setDuration(FADE_MS).start()
             binding.activityTrackLyricsCard.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
-                binding.activityTrackLyricsCard.beGone()
+                if (!isVisible) binding.activityTrackLyricsCard.beGone()
             }.start()
         }
     }
@@ -209,8 +211,9 @@ class TrackLyricsController(
         val input = EditText(activity).apply {
             hint = activity.getString(R.string.lyrics_search_hint)
             setText(initial)
+            setTextColor(activity.getProperTextColor())
         }
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.lyrics_search_online)
             .setView(input)
             .setPositiveButton(org.fossify.commons.R.string.search) { _, _ ->
@@ -218,7 +221,9 @@ class TrackLyricsController(
                 if (query.isNotEmpty()) performOnlineSearch(track, query)
             }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
-            .show()
+            .create()
+        dialog.setOnShowListener { LiquidGlassDialogHelper.applyGlassToAlertDialog(activity, dialog) }
+        dialog.show()
     }
 
     private fun performOnlineSearch(track: Track, query: String) {
@@ -242,7 +247,7 @@ class TrackLyricsController(
                         "${item.trackName} · ${item.artistName} ($dur · $syncTag)"
                     }.toTypedArray()
 
-                    AlertDialog.Builder(activity)
+                    val dialog = AlertDialog.Builder(activity)
                         .setTitle(R.string.lyrics_search_online)
                         .setItems(labels) { _, which ->
                             val picked = results[which]
@@ -253,7 +258,9 @@ class TrackLyricsController(
                             activity.toast(R.string.lyrics_saved)
                         }
                         .setOnCancelListener { renderDocument(currentDoc, isLoading = false) }
-                        .show()
+                        .create()
+                    dialog.setOnShowListener { LiquidGlassDialogHelper.applyGlassToAlertDialog(activity, dialog) }
+                    dialog.show()
                 }
             }
         }

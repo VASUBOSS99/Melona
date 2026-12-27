@@ -99,6 +99,24 @@ internal object DownloaderUiHelper {
         binding.downloaderQueueTitle.setTextColor(textColor)
         binding.downloaderQueueCount.setTextColor(textColor)
         binding.downloaderQueueEmpty.setTextColor(textColor)
+        binding.downloaderResultsCard.viscousPressEnabled = false
+        binding.downloaderResultsCard.configureGlass(
+            backdrop, accent, isDark, CARD_CORNER_DP, false, GlassTier.ELEVATED
+        )
+        binding.downloaderResultsTitle.setTextColor(textColor)
+        binding.downloaderSelectAllBtn.background = LiquidGlassHelper.createLayeredGlass(
+            context, bgColor, accent, GlassTier.BASE, false, PILL_CORNER_DP
+        )
+        binding.downloaderSelectAllBtn.setTextColor(textColor)
+        binding.downloaderDownloadSelectedBtn.background = LiquidGlassHelper.createLayeredGlass(
+            context, bgColor, readable, GlassTier.ELEVATED, true, PILL_CORNER_DP
+        )
+        binding.downloaderDownloadSelectedBtn.setTextColor(if (isDark) Color.WHITE else textColor)
+        binding.downloaderCancelAllBtn.background = LiquidGlassHelper.createLayeredGlass(
+            context, bgColor, accent, GlassTier.BASE, false, PILL_CORNER_DP
+        )
+        binding.downloaderCancelAllBtn.setTextColor(textColor)
+        binding.downloaderBatchProgress.updateStyle(readable, isDark)
     }
 
     fun styleQualityChips(

@@ -34,7 +34,7 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="end"
             android:maxLines="1"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             tools:text="New" />
 
     </LinearLayout>

@@ -176,6 +176,12 @@ class SettingsActivity : SimpleControllerActivity() {
         settingsMusicFolder.text = MusicFolderHelper.currentFolder(this@SettingsActivity)?.label
             ?: getString(R.string.all_folders)
         settingsMusicFolderHolder.setOnClickListener { showMusicFolderOptions() }
+        val activeProviders = org.fossify.musicplayer.helpers.ProviderRegistry.loadProviders(this@SettingsActivity)
+            .count { it.enabled }
+        settingsProvidersSummary.text = getString(R.string.providers_active_count, activeProviders)
+        settingsProvidersHolder.setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, ProvidersActivity::class.java))
+        }
         settingsManageExcludedFoldersHolder.setOnClickListener {
             startActivity(Intent(this@SettingsActivity, ExcludedFoldersActivity::class.java))
         }

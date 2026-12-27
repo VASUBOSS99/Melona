@@ -213,6 +213,9 @@ class TracksAdapter(
             arrayOf(trackId, trackTitle, trackInfo, trackDuration).forEach {
                 it.setTextColor(textColor)
             }
+            val isDark = LiquidGlassHelper.isDarkThemeColor(context.getProperBackgroundColor())
+            trackFormatBadge.setTextColor(LiquidGlassHelper.readableAccent(properPrimaryColor, isDark))
+            trackFormatBadge.text = org.fossify.musicplayer.helpers.AudioTelemetryHelper.getCachedOrQuickLabel(track)
 
             trackDuration.text = track.duration.getFormattedDuration()
             activity.getTrackCoverArt(track) { coverArt ->

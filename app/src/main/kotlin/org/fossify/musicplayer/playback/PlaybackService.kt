@@ -29,6 +29,7 @@ class PlaybackService : MediaLibraryService(), MediaSessionService.Listener {
     internal lateinit var mediaItemProvider: MediaItemProvider
 
     internal var currentRoot = ""
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -40,6 +41,7 @@ class PlaybackService : MediaLibraryService(), MediaSessionService.Listener {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
 
     override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
         releaseMediaSession()
         clearListener()
@@ -78,13 +80,13 @@ class PlaybackService : MediaLibraryService(), MediaSessionService.Listener {
     }
 
     private fun showNoPermissionNotification() {
-        Handler(Looper.getMainLooper()).postDelayed(delayInMillis = 100L) {
+        mainHandler.postDelayed(delayInMillis = 100L) {
             try {
                 startForeground(
                     NotificationHelper.NOTIFICATION_ID,
                     NotificationHelper.createInstance(this).createNoPermissionNotification()
                 )
-            } catch (ignored: Exception) {
+            } catch (ignored: RuntimeException) {
             }
         }
     }

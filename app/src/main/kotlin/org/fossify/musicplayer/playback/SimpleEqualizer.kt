@@ -24,11 +24,17 @@ object SimpleEqualizer {
     var bassBoost: BassBoost? = null
         internal set
 
+    @Volatile
+    var activeAudioSessionId: Int = 0
+        private set
+
     fun isReady(): Boolean = ::instance.isInitialized
 
     fun setupEqualizer(context: Context, player: SimpleMusicPlayer) {
         try {
+            release()
             val audioSessionId = player.getAudioSessionId()
+            activeAudioSessionId = audioSessionId
             val preset = context.config.equalizerPreset
             instance = Equalizer(0, audioSessionId)
             if (!instance.enabled) {
@@ -37,7 +43,8 @@ object SimpleEqualizer {
 
             setupBassBoost(audioSessionId, context.config.equalizerBassStrength)
 
-            if (preset != EQUALIZER_PRESET_CUSTOM) {
+            val presetCount = instance.numberOfPresets.toInt()
+            if (preset != EQUALIZER_PRESET_CUSTOM && preset in 0 until presetCount) {
                 instance.usePreset(preset.toShort())
             } else {
                 val minValue = instance.bandLevelRange[0]
@@ -56,7 +63,7 @@ object SimpleEqualizer {
                 }
             }
             applyTrebleTiltOnCurrent(context.config.equalizerTrebleTilt)
-        } catch (ignored: Exception) {
+        } catch (ignored: RuntimeException) {
             context.toast(org.fossify.commons.R.string.unknown_error_occurred)
         }
     }
@@ -121,11 +128,16 @@ object SimpleEqualizer {
 
     fun release() {
         if (::instance.isInitialized) {
-            instance.release()
+            try {
+                instance.release()
+            } catch (ignored: RuntimeException) {
+                // Safe to ignore if Equalizer was already released
+            }
         }
         try {
             bassBoost?.release()
-        } catch (ignored: Exception) {
+        } catch (ignored: RuntimeException) {
+            // Safe to ignore if BassBoost was already released
         }
         bassBoost = null
     }

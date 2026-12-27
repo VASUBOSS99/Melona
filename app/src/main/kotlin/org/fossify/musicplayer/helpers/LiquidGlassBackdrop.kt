@@ -18,8 +18,8 @@ class LiquidGlassBackdrop private constructor(
     val palette: IntArray
 ) {
     companion object {
-        private const val DARK_OBSIDIAN_BG = 0xFF0C1222.toInt()
-        private const val DARK_FROST_BG = 0xFF1A2540.toInt()
+        private const val DARK_OBSIDIAN_BG = 0xFF02040A.toInt()
+        private const val DARK_FROST_BG = 0xFF121A2C.toInt()
         private const val LIGHT_DEFAULT_BG = 0xFFEEF4FC.toInt()
         private const val AURORA_CYAN = 0xFF28D7F7.toInt()
         private const val AURORA_VIOLET = 0xFF8C62FF.toInt()

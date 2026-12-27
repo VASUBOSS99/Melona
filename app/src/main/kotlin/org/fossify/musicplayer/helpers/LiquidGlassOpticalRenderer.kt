@@ -47,8 +47,8 @@ class LiquidGlassOpticalRenderer(context: Context) {
     companion object {
         private const val MIN_RADIUS_PX = 1f
         private const val STROKE_WIDTH_DP = 1.0f
-        private const val OBSIDIAN_VEIL_COLOR = 0xFF070B16.toInt()
-        private const val FROST_DARK_VEIL_COLOR = 0xFF28344E.toInt()
+        private const val OBSIDIAN_VEIL_COLOR = 0xFF04060E.toInt()
+        private const val FROST_DARK_VEIL_COLOR = 0xFF1E2940.toInt()
         private const val LIGHT_VEIL_COLOR = 0xFFF7F9FD.toInt()
         private const val OBSIDIAN_ALPHA_BASE_DARK = 126
         private const val OBSIDIAN_ALPHA_ELEV_DARK = 166
@@ -173,8 +173,8 @@ class LiquidGlassOpticalRenderer(context: Context) {
                 half luma = dot(bg, half3(0.299h, 0.587h, 0.114h));
                 bg = clamp(mix(half3(luma), bg, satBoost), 0.0h, 1.0h);
 
-                half3 obsidianDark = half3(0.022, 0.032, 0.060);
-                half3 frostDark = half3(0.185, 0.225, 0.328);
+                half3 obsidianDark = half3(0.010, 0.014, 0.028);
+                half3 frostDark = half3(0.145, 0.185, 0.275);
                 half3 darkVeil = mix(obsidianDark, frostDark, half(isFrost));
                 half3 lightVeil = mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half3 veilColor = uIsDark > 0.5 ? darkVeil : lightVeil;

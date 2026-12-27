@@ -91,6 +91,9 @@ class LiquidToneDiskView @JvmOverloads constructor(
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glowMatrix = android.graphics.Matrix()
+    private var glowShader: RadialGradient? = null
+    private var lastGlowAccent: Int = 0
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, VALUE_TEXT_SP, resources.displayMetrics)
@@ -238,16 +241,19 @@ class LiquidToneDiskView @JvmOverloads constructor(
         val platterR = outerR * PLATTER_RATIO
         val displayedNorm = normSpring.value.coerceIn(0f, 1f)
 
-        glowPaint.shader = RadialGradient(
-            cx,
-            cy,
-            outerR,
-            ColorUtils.setAlphaComponent(accentColor, (GLOW_ALPHA * displayedNorm).roundToInt()),
-            Color.TRANSPARENT,
-            Shader.TileMode.CLAMP
-        )
+        if (glowShader == null || lastGlowAccent != accentColor) {
+            lastGlowAccent = accentColor
+            glowShader = RadialGradient(
+                0f, 0f, 1f, accentColor, Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+        }
+        glowMatrix.reset()
+        glowMatrix.setScale(outerR, outerR)
+        glowMatrix.postTranslate(cx, cy)
+        glowShader?.setLocalMatrix(glowMatrix)
+        glowPaint.shader = glowShader
+        glowPaint.alpha = (GLOW_ALPHA * displayedNorm).roundToInt()
         canvas.drawCircle(cx, cy, outerR, glowPaint)
-        glowPaint.shader = null
 
         arcRect.set(cx - outerR, cy - outerR, cx + outerR, cy + outerR)
         val trackColor = if (isDarkTheme) Color.WHITE else Color.BLACK

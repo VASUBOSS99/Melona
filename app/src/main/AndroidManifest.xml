@@ -108,6 +108,13 @@
             android:parentActivityName=".activities.MainActivity" />
 
         <activity
+            android:name=".activities.ProvidersActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/providers_and_extensions"
+            android:parentActivityName=".activities.SettingsActivity" />
+
+        <activity
             android:name="org.fossify.musicplayer.activities.AlbumsActivity"
             android:configChanges="orientation"
             android:exported="false"

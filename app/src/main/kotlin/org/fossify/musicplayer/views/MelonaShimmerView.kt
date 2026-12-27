@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -60,7 +61,13 @@ class MelonaShimmerView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shimmerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shimmerMatrix = Matrix()
     private val rect = RectF()
+    private var shimmerShader: LinearGradient? = null
+    private var cachedAccent = 0
+    private var cachedIsDark = true
+    private var cachedSweepW = 0f
+    private var cachedHeight = 0f
     private var startNanos = 0L
     private var phase = 0f
     private var isDarkTheme = true
@@ -129,20 +136,7 @@ class MelonaShimmerView @JvmOverloads constructor(
         val sweepW = width * SHIMMER_BAND_WIDTH_RATIO
         val sweepStart = -sweepW + (width + sweepW * TWO) * phase
         shapePaint.color = ColorUtils.setAlphaComponent(tintedBase, baseAlpha)
-        shimmerPaint.shader = LinearGradient(
-            sweepStart,
-            0f,
-            sweepStart + sweepW,
-            height * SHEAR_RATIO,
-            intArrayOf(
-                Color.TRANSPARENT,
-                ColorUtils.setAlphaComponent(hiCyan, hiAlpha),
-                ColorUtils.setAlphaComponent(Color.WHITE, hiAlpha),
-                Color.TRANSPARENT
-            ),
-            null,
-            Shader.TileMode.CLAMP
-        )
+        shimmerPaint.shader = ensureShimmerShader(accent, sweepW, hiCyan, hiAlpha, sweepStart)
 
         val headerH = HEADER_H_DP * density
         val headerR = HEADER_RADIUS_DP * density
@@ -181,5 +175,43 @@ class MelonaShimmerView @JvmOverloads constructor(
             rowTop += rowH
         }
         shimmerPaint.shader = null
+    }
+
+    private fun ensureShimmerShader(
+        accent: Int,
+        sweepW: Float,
+        hiCyan: Int,
+        hiAlpha: Int,
+        sweepStart: Float
+    ): LinearGradient {
+        val needRebuild = shimmerShader == null ||
+            cachedAccent != accent ||
+            cachedIsDark != isDarkTheme ||
+            cachedSweepW != sweepW ||
+            cachedHeight != height.toFloat()
+        if (needRebuild) {
+            cachedAccent = accent
+            cachedIsDark = isDarkTheme
+            cachedSweepW = sweepW
+            cachedHeight = height.toFloat()
+            shimmerShader = LinearGradient(
+                0f,
+                0f,
+                sweepW,
+                height * SHEAR_RATIO,
+                intArrayOf(
+                    Color.TRANSPARENT,
+                    ColorUtils.setAlphaComponent(hiCyan, hiAlpha),
+                    ColorUtils.setAlphaComponent(Color.WHITE, hiAlpha),
+                    Color.TRANSPARENT
+                ),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        }
+        val shader = shimmerShader!!
+        shimmerMatrix.setTranslate(sweepStart, 0f)
+        shader.setLocalMatrix(shimmerMatrix)
+        return shader
     }
 }

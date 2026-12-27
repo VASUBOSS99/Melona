@@ -24,9 +24,9 @@ object LiquidGlassHelper {
     private const val ROW_CORNER_DP = 14f
     private const val BORDER_WIDTH_DP = 1f
 
-    // Luminous Obsidian & cool slate Frosted bases (avoids gloomy pitch-black wash)
-    private const val OBSIDIAN_DARK_BASE = 0xFF0A0F1D.toInt()
-    private const val FROST_DARK_BASE = 0xFF1A2438.toInt()
+    // True AMOLED Obsidian & cool slate Frosted bases
+    private const val OBSIDIAN_DARK_BASE = 0xFF03050C.toInt()
+    private const val FROST_DARK_BASE = 0xFF141D2E.toInt()
     private const val LIGHT_BASE_COLOR = 0xFFF3F6FC.toInt()
 
     private const val DARK_GLASS_ACCENT_BLEND = 0.18f

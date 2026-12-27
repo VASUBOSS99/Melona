@@ -276,11 +276,12 @@
                             android:layout_height="wrap_content"
                             android:alpha="0.78"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:fontFamily="monospace"
                             android:fontFeatureSettings="tnum"
                             android:maxLines="1"
                             android:padding="6dp"
                             android:text="00:00"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -307,11 +308,11 @@
                                     android:id="@+id/activity_track_format_badge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:alpha="0.88"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:letterSpacing="0.06"
-                                    android:textSize="11.5sp"
-                                    tools:text="MP3" />
+                                    android:alpha="0.90"
+                                    android:fontFamily="monospace"
+                                    android:letterSpacing="0.04"
+                                    android:textSize="11sp"
+                                    tools:text="FLAC • 24-BIT" />
 
                                 <ImageView
                                     android:id="@+id/activity_track_speed_icon"
@@ -327,8 +328,8 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="4dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:textSize="12sp"
+                                    android:fontFamily="monospace"
+                                    android:textSize="11.5sp"
                                     tools:text="1x" />
 
                             </LinearLayout>
@@ -340,11 +341,12 @@
                             android:layout_height="wrap_content"
                             android:alpha="0.78"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:fontFamily="monospace"
                             android:fontFeatureSettings="tnum"
                             android:maxLines="1"
                             android:padding="6dp"
                             android:text="00:00"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -574,4 +576,109 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
+
+    <View
+        android:id="@+id/activity_track_eq_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <org.fossify.musicplayer.views.LiquidGlassFrame
+        android:id="@+id/activity_track_eq_drawer"
+        android:layout_width="292dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:layout_marginTop="42dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="28dp"
+        android:elevation="24dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/activity_track_eq_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-bold"
+                        android:text="@string/equalizer"
+                        android:textSize="20sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/activity_track_eq_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="monospace"
+                        android:text="@string/eq_drawer_live"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/activity_track_eq_close"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/close"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_cross_vector" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/activity_track_eq_presets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="16dp"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/activity_track_eq_bands"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/activity_track_eq_full_btn"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="@string/eq_open_full"
+                android:textSize="13.5sp" />
+
+        </LinearLayout>
+    </org.fossify.musicplayer.views.LiquidGlassFrame>
 </FrameLayout>

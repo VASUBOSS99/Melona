@@ -60,6 +60,7 @@ class MainActivity : SimpleMusicActivity() {
     private var storedExcludedFolders = 0
     private var storedMusicFolder = ""
     private var storedShowRecommendations = true
+    private var unifiedSearchHelper: UnifiedSearchHelper? = null
 
     override var isSearchBarEnabled = false
 
@@ -149,6 +150,7 @@ class MainActivity : SimpleMusicActivity() {
         )
         binding.sleepTimerStop.applyColorFilter(properTextColor)
         styleGlassSearchBar(currentGlassBackdrop, properTextColor, accent, isDark)
+        unifiedSearchHelper?.applyTheme(currentGlassBackdrop, accent, isDark)
         binding.loadingProgressBar.setIndicatorColor(readableAccent)
         binding.loadingProgressBar.trackColor = readableAccent.adjustAlpha(LOWER_ALPHA)
 
@@ -186,6 +188,7 @@ class MainActivity : SimpleMusicActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        unifiedSearchHelper?.release()
         mediaScanner.setStatusListener(null)
         bus?.unregister(this)
     }
@@ -193,6 +196,7 @@ class MainActivity : SimpleMusicActivity() {
     override fun onBackPressedCompat(): Boolean {
         return if (binding.mainSearchInput.text?.isNotEmpty() == true) {
             binding.mainSearchInput.setText("")
+            unifiedSearchHelper?.hide()
             hideKeyboard()
             true
         } else {
@@ -202,17 +206,21 @@ class MainActivity : SimpleMusicActivity() {
 
     private fun setupGlassSearchBar() {
         binding.mainGlassSearchBar.viscousPressEnabled = false
+        unifiedSearchHelper = UnifiedSearchHelper(this, binding)
         binding.mainSearchInput.doAfterTextChanged { editable ->
             val text = editable?.toString().orEmpty()
             binding.mainSearchClear.beVisibleIf(text.isNotEmpty())
             if (text.isEmpty()) {
+                unifiedSearchHelper?.hide()
                 getAllFragments().forEach { it.onSearchClosed() }
             } else {
                 getCurrentFragment()?.onSearchQueryChanged(text)
+                unifiedSearchHelper?.onQueryChanged(text)
             }
         }
         binding.mainSearchClear.setOnClickListener {
             binding.mainSearchInput.setText("")
+            unifiedSearchHelper?.hide()
             hideKeyboard()
         }
         binding.mainActionSort.setOnClickListener { showSortingDialog() }
@@ -721,6 +729,7 @@ class MainActivity : SimpleMusicActivity() {
             backdrop, resolvedAccent, backdrop.isDark, SLEEP_CARD_CORNER_DP, tier = GlassTier.FLOATING
         )
         styleGlassSearchBar(backdrop, getProperTextColor(), resolvedAccent, backdrop.isDark)
+        unifiedSearchHelper?.applyTheme(backdrop, resolvedAccent, backdrop.isDark)
         getAllFragments().forEach {
             it.setupGlassBackdrop(backdrop, readableAccent)
         }

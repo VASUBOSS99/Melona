@@ -58,6 +58,11 @@ class GlassProgressBar @JvmOverloads constructor(
     }
     private val trackRect = RectF()
     private val fillRect = RectF()
+    private val shaderMatrix = android.graphics.Matrix()
+    private var fillShader: LinearGradient? = null
+    private var shimmerShader: LinearGradient? = null
+    private var lastShaderAccent = 0
+    private var lastShaderWidth = -1f
 
     private var accentColor: Int = LiquidGlassHelper.DEFAULT_MELONA_ACCENT
     private var isDark: Boolean = true
@@ -72,6 +77,7 @@ class GlassProgressBar @JvmOverloads constructor(
     fun updateStyle(accent: Int, dark: Boolean) {
         accentColor = accent
         isDark = dark
+        lastShaderAccent = 0
         invalidate()
     }
 
@@ -129,10 +135,30 @@ class GlassProgressBar @JvmOverloads constructor(
         animating = false
     }
 
+    private fun ensureShaders(widthPx: Float) {
+        if (fillShader != null && lastShaderAccent == accentColor && lastShaderWidth == widthPx) return
+        lastShaderAccent = accentColor
+        lastShaderWidth = widthPx
+        val endTint = ColorUtils.blendARGB(accentColor, Color.WHITE, END_TINT_BLEND)
+        fillShader = LinearGradient(0f, 0f, widthPx, 0f, accentColor, endTint, Shader.TileMode.CLAMP)
+        val band = (widthPx * SHIMMER_BAND_RATIO).coerceAtLeast(1f)
+        shimmerShader = LinearGradient(
+            -band, 0f, band, 0f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                ColorUtils.setAlphaComponent(Color.WHITE, SHIMMER_ALPHA),
+                Color.TRANSPARENT
+            ),
+            null,
+            Shader.TileMode.CLAMP
+        )
+    }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 2f || h <= 2f) return
+        ensureShaders(w)
         val r = h * HALF
         trackRect.set(0f, 0f, w, h)
 
@@ -152,29 +178,14 @@ class GlassProgressBar @JvmOverloads constructor(
         }
 
         if (fillRect.width() > 1f) {
-            val endTint = ColorUtils.blendARGB(accentColor, Color.WHITE, END_TINT_BLEND)
-            fillPaint.shader = LinearGradient(
-                fillRect.left, 0f, fillRect.right, 0f,
-                accentColor, endTint, Shader.TileMode.CLAMP
-            )
+            fillPaint.shader = fillShader
             canvas.drawRoundRect(fillRect, r, r, fillPaint)
-            fillPaint.shader = null
-
             if (active && !indeterminate) {
                 val bandX = fillRect.left + (fillRect.width() * shimmerPhase)
-                val halfBand = (fillRect.width() * SHIMMER_BAND_RATIO).coerceAtLeast(h)
-                shimmerPaint.shader = LinearGradient(
-                    bandX - halfBand, 0f, bandX + halfBand, 0f,
-                    intArrayOf(
-                        Color.TRANSPARENT,
-                        ColorUtils.setAlphaComponent(Color.WHITE, SHIMMER_ALPHA),
-                        Color.TRANSPARENT
-                    ),
-                    null,
-                    Shader.TileMode.CLAMP
-                )
+                shaderMatrix.setTranslate(bandX, 0f)
+                shimmerShader?.setLocalMatrix(shaderMatrix)
+                shimmerPaint.shader = shimmerShader
                 canvas.drawRoundRect(fillRect, r, r, shimmerPaint)
-                shimmerPaint.shader = null
             }
         }
 
