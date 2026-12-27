@@ -1,0 +1,47 @@
+name: Build Test APK
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build fossDebug APK
+        run: ./gradlew :app:assembleFossDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fossify-music-player-debug-apk
+          path: app/build/outputs/apk/foss/debug/*.apk
+
+      - name: Publish test prerelease APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_PATH=$(ls app/build/outputs/apk/foss/debug/*.apk | head -n 1)
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build "$APK_PATH" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Latest Test Build (${{ github.ref_name }})" \
+            --notes "Automated debug APK build from commit ${{ github.sha }}."
