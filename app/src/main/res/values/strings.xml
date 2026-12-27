@@ -152,6 +152,17 @@
     <string name="accent_amber">Solar amber</string>
     <string name="accent_ice">Glacier white</string>
     <string name="scanning_music">Finding your music…</string>
+    <string name="scanning_music_count">Finding your music… (%1$d found)</string>
+    <string name="scanning_folder">Scanning %1$s…</string>
+    <string name="scanning_folder_count">Scanning %1$s… (%2$d found)</string>
+    <string name="music_folder">Music folder</string>
+    <string name="use_this_folder">Use this folder</string>
+    <string name="choose_music_folder">Choose folder</string>
+    <string name="all_folders">All folders</string>
+    <string name="folder_picker_hint">Pick the folder with your songs to load them instantly</string>
+    <string name="folder_selected">Using folder: %1$s</string>
+    <string name="folder_reset_all">Scanning all folders</string>
+    <string name="folder_picker_unavailable">No folder picker available on this device</string>
     <string name="quick_play">Quick play</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I fast-forward songs?</string>

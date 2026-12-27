@@ -39,11 +39,11 @@ class LiquidGlassOpticalRenderer(context: Context) {
     companion object {
         private const val MIN_RADIUS_PX = 1f
         private const val STROKE_WIDTH_DP = 1.15f
-        private const val OBSIDIAN_VEIL_COLOR = 0xFF06070B.toInt()
-        private const val FROST_DARK_VEIL_COLOR = 0xFF171B26.toInt()
+        private const val OBSIDIAN_VEIL_COLOR = 0xFF0A0F1D.toInt()
+        private const val FROST_DARK_VEIL_COLOR = 0xFF28344E.toInt()
         private const val LIGHT_VEIL_COLOR = 0xFFF7F9FD.toInt()
-        private const val OBSIDIAN_ALPHA_DARK = 166
-        private const val FROST_ALPHA_DARK = 132
+        private const val OBSIDIAN_ALPHA_DARK = 148
+        private const val FROST_ALPHA_DARK = 116
         private const val OBSIDIAN_ALPHA_LIGHT = 148
         private const val FROST_ALPHA_LIGHT = 196
         private const val OBSIDIAN_RIM_HIGH = 196
@@ -139,14 +139,14 @@ class LiquidGlassOpticalRenderer(context: Context) {
                 bg.g = sG.g * 0.56h + sY.g * 0.22h + sC.g * 0.22h;
                 bg.b = sB.b * 0.68h + sC.b * 0.32h;
 
-                half3 obsidianDark = half3(0.022, 0.025, 0.036);
-                half3 frostDark = half3(0.115, 0.130, 0.175);
+                half3 obsidianDark = half3(0.038, 0.052, 0.088);
+                half3 frostDark = half3(0.205, 0.245, 0.340);
                 half3 darkVeil = mix(obsidianDark, frostDark, half(isFrost));
-                half3 lightVeil = mix(half3(0.88, 0.90, 0.94), half3(0.975, 0.982, 0.996), half(isFrost));
+                half3 lightVeil = mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half3 veilColor = uIsDark > 0.5 ? darkVeil : lightVeil;
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.56h, 0.44h, half(isFrost))
-                    : mix(0.38h, 0.62h, half(isFrost));
+                    ? mix(0.46h, 0.42h, half(isFrost))
+                    : mix(0.32h, 0.56h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
                 float2 lightDir = normalize(float2(-0.55, -0.82) + clamp(uVelocity * 0.0006, float2(-0.4), float2(0.4)));

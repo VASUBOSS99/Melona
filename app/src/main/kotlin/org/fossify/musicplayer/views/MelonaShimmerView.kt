@@ -24,29 +24,33 @@ class MelonaShimmerView @JvmOverloads constructor(
 
     companion object {
         private const val ROW_COUNT = 6
-        private const val CYCLE_MS = 1450f
+        private const val CYCLE_MS = 1200f
         private const val NANOS_PER_MS = 1_000_000f
         private const val H_PAD_DP = 20f
         private const val ART_SIZE_DP = 46f
-        private const val ART_RADIUS_DP = 10f
+        private const val ART_RADIUS_DP = 12f
         private const val ROW_HEIGHT_DP = 64f
         private const val TITLE_HEIGHT_DP = 12f
         private const val SUB_HEIGHT_DP = 9f
         private const val LINE_GAP_DP = 8f
         private const val TEXT_LEFT_GAP_DP = 14f
-        private const val TITLE_WIDTH_RATIO = 0.56f
-        private const val SUB_WIDTH_RATIO = 0.34f
+        private const val TITLE_WIDTH_RATIO = 0.58f
+        private const val SUB_WIDTH_RATIO = 0.36f
         private const val BAR_RADIUS_DP = 6f
-        private const val HEADER_H_DP = 64f
-        private const val HEADER_RADIUS_DP = 20f
-        private const val HEADER_GAP_DP = 18f
-        private const val BASE_ALPHA_DARK = 26
-        private const val BASE_ALPHA_LIGHT = 20
-        private const val HIGHLIGHT_ALPHA_DARK = 68
-        private const val HIGHLIGHT_ALPHA_LIGHT = 90
-        private const val SHIMMER_BAND_WIDTH_RATIO = 0.45f
+        private const val HEADER_H_DP = 56f
+        private const val HEADER_RADIUS_DP = 22f
+        private const val HEADER_GAP_DP = 16f
+        private const val BASE_ALPHA_DARK = 54
+        private const val BASE_ALPHA_LIGHT = 32
+        private const val HIGHLIGHT_ALPHA_DARK = 148
+        private const val HIGHLIGHT_ALPHA_LIGHT = 132
+        private const val SHIMMER_BAND_WIDTH_RATIO = 0.54f
         private const val HALF = 0.5f
-        private const val ACCENT_BLEND_RATIO = 0.25f
+        private const val ACCENT_BLEND_RATIO = 0.52f
+        private const val CYAN_BLEND_RATIO = 0.36f
+        private const val CYAN_HIGHLIGHT = 0xFF56E1FF.toInt()
+        private const val BASE_TINT_DARK = 0.22f
+        private const val BASE_TINT_LIGHT = 0.14f
         private const val SHEAR_RATIO = 0.25f
         private const val WIDTH_VARIATION_STEP = 0.08f
         private const val VARIATION_MOD = 3
@@ -118,11 +122,13 @@ class MelonaShimmerView @JvmOverloads constructor(
         val baseAlpha = if (isDarkTheme) BASE_ALPHA_DARK else BASE_ALPHA_LIGHT
         val hiAlpha = if (isDarkTheme) HIGHLIGHT_ALPHA_DARK else HIGHLIGHT_ALPHA_LIGHT
         val accent = LiquidGlassHelper.resolveAccentColor(context, 0)
-        val hiColor = ColorUtils.blendARGB(Color.WHITE, accent, ACCENT_BLEND_RATIO)
+        val tintedBase = ColorUtils.blendARGB(baseColor, accent, if (isDarkTheme) BASE_TINT_DARK else BASE_TINT_LIGHT)
+        val hiAccent = ColorUtils.blendARGB(Color.WHITE, accent, ACCENT_BLEND_RATIO)
+        val hiCyan = ColorUtils.blendARGB(hiAccent, CYAN_HIGHLIGHT, CYAN_BLEND_RATIO)
 
         val sweepW = width * SHIMMER_BAND_WIDTH_RATIO
         val sweepStart = -sweepW + (width + sweepW * TWO) * phase
-        shapePaint.color = ColorUtils.setAlphaComponent(baseColor, baseAlpha)
+        shapePaint.color = ColorUtils.setAlphaComponent(tintedBase, baseAlpha)
         shimmerPaint.shader = LinearGradient(
             sweepStart,
             0f,
@@ -130,7 +136,8 @@ class MelonaShimmerView @JvmOverloads constructor(
             height * SHEAR_RATIO,
             intArrayOf(
                 Color.TRANSPARENT,
-                ColorUtils.setAlphaComponent(hiColor, hiAlpha),
+                ColorUtils.setAlphaComponent(hiCyan, hiAlpha),
+                ColorUtils.setAlphaComponent(Color.WHITE, hiAlpha),
                 Color.TRANSPARENT
             ),
             null,

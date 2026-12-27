@@ -2,8 +2,6 @@ package org.fossify.musicplayer.helpers
 
 import android.app.Application
 import android.content.ContentUris
-import android.media.MediaMetadataRetriever
-import android.media.MediaMetadataRetriever.*
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -17,7 +15,6 @@ import org.fossify.musicplayer.extensions.audioHelper
 import org.fossify.musicplayer.extensions.config
 import org.fossify.musicplayer.models.*
 import java.io.File
-import java.io.FileInputStream
 import androidx.core.net.toUri
 import org.fossify.musicplayer.extensions.getFriendlyFolder
 
@@ -42,7 +39,31 @@ class SimpleMediaScanner(private val context: Application) {
     private var notificationHandler: Handler? = null
     private var lastProgressUpdateMs = 0L
 
+    @Volatile
+    var lastStatusMessage: String = ""
+        private set
+
+    @Volatile
+    var lastFoundCount: Int = 0
+        private set
+
+    private var onScanStatus: ((message: String, foundCount: Int) -> Unit)? = null
+
     fun isScanning(): Boolean = scanning
+
+    fun setStatusListener(listener: ((message: String, foundCount: Int) -> Unit)?) {
+        onScanStatus = listener
+    }
+
+    private fun emitStatus(message: String, foundCount: Int) {
+        lastStatusMessage = message
+        lastFoundCount = foundCount
+        val now = System.currentTimeMillis()
+        if (foundCount == 0 || now - lastProgressUpdateMs > STATUS_THROTTLE_MS) {
+            lastProgressUpdateMs = now
+            onScanStatus?.invoke(message, foundCount)
+        }
+    }
 
     /**
      * Initiates the scanning process for new audio files, artists, and albums. Since the manual scan can be a slow process, the [callback] parameter is
@@ -63,15 +84,20 @@ class SimpleMediaScanner(private val context: Application) {
         }
 
         scanning = true
+        val selectedFolder = MusicFolderHelper.currentFolder(context)
+        emitStatus(MusicFolderHelper.formatScanStatus(context, selectedFolder, 0), 0)
+
         ensureBackgroundThread {
             try {
-                scanMediaStore()
+                scanMediaStore(selectedFolder)
                 onScanComplete?.invoke(false)
-                if (isQPlus() && (forceDeepScan || newTracks.isEmpty())) {
-                    scanFilesManually()
+                val shouldManualScan = forceDeepScan || newTracks.isEmpty()
+                if (isQPlus() && shouldManualScan) {
+                    scanFilesManually(selectedFolder)
                 }
 
                 cleanupDatabase()
+                emitStatus("", newTracks.size)
                 onScanComplete?.invoke(true)
             } catch (ignored: Exception) {
             } finally {
@@ -90,14 +116,10 @@ class SimpleMediaScanner(private val context: Application) {
         }
     }
 
-    /**
-     * Scans [MediaStore] for audio files. Querying [MediaStore.Audio.Artists] and [MediaStore.Audio.Albums] is not necessary in this context, we
-     * can manually group tracks by artist and album as done in [scanFilesManually]. However, this approach would require fetching album art bitmaps repeatedly
-     * using [MediaMetadataRetriever] instead of utilizing the cached version provided by [MediaStore]. This may become a necessity when we add more nuanced
-     * features e.g. group albums by `ALBUM-ARTIST` instead of `ARTIST`
-     */
-    private fun scanMediaStore() {
-        newTracks += getTracksSync()
+    private fun scanMediaStore(selectedFolder: SelectedMusicFolder?) {
+        newTracks += getTracksSync(selectedFolder)
+        emitStatus(MusicFolderHelper.formatScanStatus(context, selectedFolder, newTracks.size), newTracks.size)
+
         newArtists += getArtistsSync()
         newAlbums += getAlbumsSync(newArtists)
         newGenres += getGenresSync()
@@ -108,16 +130,9 @@ class SimpleMediaScanner(private val context: Application) {
         val albumIds = newAlbums.mapTo(HashSet(newAlbums.size)) { it.id }
         val artistIds = newArtists.mapTo(HashSet(newArtists.size)) { it.id }
         val excludedFolders = config.excludedFolders
-        val tracksToExclude = HashSet<Track>()
-        for (track in newTracks) {
-            if (track.path.getParentPath() in excludedFolders ||
-                track.albumId !in albumIds ||
-                track.artistId !in artistIds
-            ) {
-                tracksToExclude.add(track)
-            }
+        val tracksToExclude = newTracks.filterTo(HashSet()) {
+            !MusicFolderHelper.isTrackEligible(it, selectedFolder, excludedFolders, albumIds, artistIds)
         }
-
         newTracks.removeAll(tracksToExclude)
 
         val tracksByAlbum = newTracks.groupBy { it.albumId }
@@ -156,21 +171,19 @@ class SimpleMediaScanner(private val context: Application) {
 
     /**
      * Manually scans the storage for audio files. This method is used to find audio files that may not be available in the [MediaStore] database,
-     * as well as files added through unconventional methods (e.g. `adb push`) that may take longer to appear in [MediaStore]. By performing a manual scan,
-     * any new audio files can be immediately detected and made visible within the app. Existing paths already available in [MediaStore] are ignored to optimize
-     * the scanning process for efficiency.
+     * as well as files added through unconventional methods (e.g. `adb push`) that may take longer to appear in [MediaStore].
      */
-    private fun scanFilesManually() {
+    private fun scanFilesManually(selectedFolder: SelectedMusicFolder?) {
         val trackPaths = newTracks.mapTo(HashSet(newTracks.size)) { it.path }
         val artistNames = newArtists.mapTo(HashSet(newArtists.size)) { it.title }
         val albumNames = newAlbums.mapTo(HashSet(newAlbums.size)) { it.title }
         val genreNames = newGenres.mapTo(HashSet(newGenres.size)) { it.title }
 
-        val tracks = findTracksManually(pathsToIgnore = trackPaths)
+        val tracks = findTracksManually(pathsToIgnore = trackPaths, selectedFolder = selectedFolder)
         if (tracks.isNotEmpty()) {
-            val artists = splitIntoArtists(tracks)
-            val albums = splitIntoAlbums(tracks)
-            val genres = splitIntoGenres(tracks)
+            val artists = ManualAudioScanner.splitIntoArtists(tracks)
+            val albums = ManualAudioScanner.splitIntoAlbums(tracks)
+            val genres = ManualAudioScanner.splitIntoGenres(tracks)
 
             newTracks += tracks.filter { it.path !in trackPaths }
             newAlbums += albums.filter { it.title !in albumNames }
@@ -208,7 +221,7 @@ class SimpleMediaScanner(private val context: Application) {
         RoomHelper(context).insertTracksWithPlaylist(tracksWithPlaylist as ArrayList<Track>)
     }
 
-    private fun getTracksSync(): ArrayList<Track> {
+    private fun getTracksSync(selectedFolder: SelectedMusicFolder?): ArrayList<Track> {
         val tracks = arrayListOf<Track>()
         val uri = Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayListOf(
@@ -225,17 +238,15 @@ class SimpleMediaScanner(private val context: Application) {
             Audio.Media.DATE_ADDED
         )
 
-        if (isQPlus()) {
-            projection.add(Audio.Media.BUCKET_DISPLAY_NAME)
-        }
-
+        if (isQPlus()) projection.add(Audio.Media.BUCKET_DISPLAY_NAME)
         if (isRPlus()) {
             projection.add(Audio.Media.GENRE)
             projection.add(Audio.Media.GENRE_ID)
             projection.add(Audio.Media.DISC_NUMBER)
         }
 
-        context.queryCursor(uri, projection.toTypedArray(), showErrors = true) { cursor ->
+        val (selection, selectionArgs) = MusicFolderHelper.buildTracksSelection(selectedFolder)
+        context.queryCursor(uri, projection.toTypedArray(), selection, selectionArgs, showErrors = true) { cursor ->
             val id = cursor.getLongValue(Audio.Media._ID)
             val title = cursor.getStringValue(Audio.Media.TITLE)
             val duration = cursor.getIntValue(Audio.Media.DURATION) / 1000
@@ -402,29 +413,36 @@ class SimpleMediaScanner(private val context: Application) {
             genreToTracks[genreId] = tracks
         }
 
+        val tracksById = newTracks.associateBy { it.mediaStoreId }
         for ((genreId, trackIds) in genreToTracks) {
-            for (track in newTracks) {
-                if (track.mediaStoreId in trackIds) {
-                    track.genreId = genreId
-                }
+            for (trackId in trackIds) {
+                tracksById[trackId]?.genreId = genreId
             }
         }
     }
 
-    private fun findTracksManually(pathsToIgnore: Set<String>): ArrayList<Track> {
+    private fun findTracksManually(
+        pathsToIgnore: Set<String>,
+        selectedFolder: SelectedMusicFolder?
+    ): ArrayList<Track> {
         val audioFilePaths = arrayListOf<String>()
         val excludedPaths = HashSet<String>(pathsToIgnore.size + config.excludedFolders.size).apply {
             addAll(pathsToIgnore)
-            addAll(config.excludedFolders)
+            if (selectedFolder == null) {
+                addAll(config.excludedFolders)
+            }
         }
 
-        for (rootPath in arrayOf(context.internalStoragePath, context.sdCardPath)) {
-            if (rootPath.isEmpty()) {
-                continue
-            }
+        val roots = if (selectedFolder != null && selectedFolder.path.isNotEmpty()) {
+            arrayOf(selectedFolder.path)
+        } else {
+            arrayOf(context.internalStoragePath, context.sdCardPath)
+        }
+        val skipNoisyDirs = selectedFolder == null
 
-            val rootFile = File(rootPath)
-            findAudioFiles(rootFile, audioFilePaths, excludedPaths)
+        for (rootPath in roots) {
+            if (rootPath.isEmpty()) continue
+            ManualAudioScanner.findAudioFiles(File(rootPath), audioFilePaths, excludedPaths, skipNoisyDirs)
         }
 
         if (audioFilePaths.isEmpty()) {
@@ -442,141 +460,19 @@ class SimpleMediaScanner(private val context: Application) {
                 progress = pathsScanned,
                 max = totalPaths
             )
-            readManualTrack(path)?.let { tracks.add(it) }
+            ManualAudioScanner.readManualTrack(path)?.let { tracks.add(it) }
+            val count = newTracks.size + tracks.size
+            emitStatus(MusicFolderHelper.formatScanStatus(context, selectedFolder, count), count)
         }
 
         maybeRescanPaths(audioFilePaths)
         return tracks
     }
 
-    private fun readManualTrack(path: String): Track? {
-        val retriever = MediaMetadataRetriever()
-        var inputStream: FileInputStream? = null
-
-        return try {
-            try {
-                retriever.setDataSource(path)
-            } catch (ignored: Exception) {
-                inputStream = FileInputStream(path)
-                retriever.setDataSource(inputStream.fd)
-            }
-
-            val title = retriever.extractMetadata(METADATA_KEY_TITLE) ?: path.getFilenameFromPath()
-            if (title.isEmpty()) return null
-            val artist = retriever.extractMetadata(METADATA_KEY_ARTIST)
-                ?: retriever.extractMetadata(METADATA_KEY_ALBUMARTIST)
-                ?: MediaStore.UNKNOWN_STRING
-            val duration = retriever.extractMetadata(METADATA_KEY_DURATION)?.toLongOrNull()?.div(1000)?.toInt() ?: 0
-            val folderName = path.getParentPath().getFilenameFromPath()
-            val album = retriever.extractMetadata(METADATA_KEY_ALBUM) ?: folderName
-            val trackId = retriever.extractMetadata(METADATA_KEY_CD_TRACK_NUMBER)?.firstNumber()
-            val discNumber = retriever.extractMetadata(METADATA_KEY_DISC_NUMBER)?.firstNumber()
-            val year = retriever.extractMetadata(METADATA_KEY_YEAR)?.toIntOrNull() ?: 0
-            val dateAdded = try {
-                (File(path).lastModified() / 1000L).toInt()
-            } catch (ignored: Exception) {
-                0
-            }
-            val genre = retriever.extractMetadata(METADATA_KEY_GENRE).orEmpty()
-            val track = Track(
-                id = 0, mediaStoreId = 0, title = title, artist = artist, path = path, duration = duration,
-                album = album, genre = genre, coverArt = "", playListId = 0, trackId = trackId,
-                discNumber = discNumber, folderName = folderName, albumId = 0, artistId = 0,
-                genreId = 0, year = year, dateAdded = dateAdded, orderInPlaylist = 0, flags = FLAG_MANUAL_CACHE
-            )
-            track.mediaStoreId = track.hashCode().toLong()
-            track
-        } catch (ignored: Exception) {
-            null
-        } finally {
-            try {
-                inputStream?.close()
-                retriever.release()
-            } catch (ignored: Exception) {
-            }
-        }
-    }
-
-    private fun findAudioFiles(file: File, destination: ArrayList<String>, excludedPaths: Set<String>) {
-        if (file.isHidden) {
-            return
-        }
-
-        val path = file.absolutePath
-        if (path in excludedPaths || path.getParentPath() in excludedPaths) {
-            return
-        }
-
-        if (file.isFile) {
-            if (path.isAudioFast()) {
-                destination.add(path)
-            }
-        } else if (!file.containsNoMedia()) {
-            file.listFiles().orEmpty().forEach { child ->
-                findAudioFiles(child, destination, excludedPaths)
-            }
-        }
-    }
-
     private fun maybeRescanPaths(paths: ArrayList<String>) {
         val mediaStoreSet = mediaStorePaths.toHashSet()
         val pathsToRescan = paths.filter { path -> path !in mediaStoreSet }
         context.rescanPaths(pathsToRescan)
-    }
-
-    private fun splitIntoArtists(tracks: ArrayList<Track>): ArrayList<Artist> {
-        val artists = arrayListOf<Artist>()
-        val tracksGroupedByArtist = tracks.groupBy { it.artist }
-        for ((artistName, tracksByArtist) in tracksGroupedByArtist) {
-            val trackCnt = tracksByArtist.size
-            if (trackCnt > 0) {
-                val albumCnt = tracksByArtist.groupBy { it.album }.size
-                val artist = Artist(0, artistName, albumCnt, trackCnt, "")
-                val artistId = artist.hashCode().toLong()
-                artist.id = artistId
-                tracksByArtist.onEach { it.artistId = artistId }
-                artists.add(artist)
-            }
-        }
-
-        return artists
-    }
-
-    private fun splitIntoAlbums(tracks: ArrayList<Track>): ArrayList<Album> {
-        val albums = arrayListOf<Album>()
-        val tracksGroupedByAlbums = tracks.groupBy { it.album }
-        for ((albumName, tracksInAlbum) in tracksGroupedByAlbums) {
-            val trackCnt = tracksInAlbum.size
-            if (trackCnt > 0) {
-                val track = tracksInAlbum.first()
-                val artistName = track.artist
-                val year = track.year
-                val album = Album(0, artistName, albumName, "", year, trackCnt, track.artistId, track.dateAdded)
-                val albumId = album.hashCode().toLong()
-                album.id = albumId
-                tracksInAlbum.onEach { it.albumId = albumId }
-                albums.add(album)
-            }
-        }
-
-        return albums
-    }
-
-    private fun splitIntoGenres(tracks: ArrayList<Track>): ArrayList<Genre> {
-        val genres = arrayListOf<Genre>()
-        val tracksGroupedByGenres = tracks.groupBy { it.genre }
-        for ((title, tracksInGenre) in tracksGroupedByGenres) {
-            val trackCnt = tracksInGenre.size
-            if (trackCnt > 0 && title.isNotEmpty()) {
-                val genre = Genre(id = 0, title = title, trackCnt = trackCnt, albumArt = "")
-                val genreId = genre.hashCode().toLong()
-                genre.id = genreId
-                tracksInGenre.onEach { it.genreId = genreId }
-                genres.add(genre)
-            }
-        }
-
-        return genres
     }
 
     private fun cleanupDatabase() {
@@ -622,7 +518,7 @@ class SimpleMediaScanner(private val context: Application) {
         context.audioHelper.deleteArtists(invalidArtists)
 
         // remove invalid genres
-        val newGenreIds = newGenres.map { it.id }
+        val newGenreIds = newGenres.mapTo(HashSet(newGenres.size)) { it.id }
         val invalidGenres = context.audioHelper.getAllGenres().filter { it.id !in newGenreIds }.toMutableList()
         invalidGenres += newGenres.filter { genre -> newTracks.none { it.genreId == genre.id } }
         context.audioHelper.deleteGenres(invalidGenres)
@@ -675,6 +571,7 @@ class SimpleMediaScanner(private val context: Application) {
     companion object {
         private const val SCANNER_NOTIFICATION_ID = 43
         private const val SCANNER_NOTIFICATION_DELAY = 1500L
+        private const val STATUS_THROTTLE_MS = 120L
         private const val GENRE_CONTENT_URI = "content://media/external/audio/genres/all/members"
 
         private var instance: SimpleMediaScanner? = null

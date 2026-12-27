@@ -1,8 +1,10 @@
 package org.fossify.musicplayer.activities
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.util.Size
+import androidx.activity.result.contract.ActivityResultContracts
 import com.bumptech.glide.request.RequestOptions
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.applyColorFilter
@@ -10,6 +12,7 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.IS_CUSTOMIZING_COLORS
@@ -36,6 +39,7 @@ import org.fossify.musicplayer.helpers.GLASS_STYLE_OBSIDIAN
 import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
+import org.fossify.musicplayer.helpers.MusicFolderHelper
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_ALWAYS
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_IF_UNAVAILABLE
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_NEVER
@@ -52,10 +56,20 @@ class SettingsActivity : SimpleControllerActivity() {
         private const val LYRICS_SCALE_COMPACT = 0
         private const val LYRICS_SCALE_NORMAL = 1
         private const val LYRICS_SCALE_LARGE = 2
+        private const val FOLDER_ACTION_PICK = 1
+        private const val FOLDER_ACTION_ALL = 2
     }
 
     private var currentBackdrop: LiquidGlassBackdrop? = null
+    private var hasArtworkBackdrop = false
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
+    private val pickMusicFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val selected = MusicFolderHelper.persistSelectedFolder(this, uri)
+            binding.settingsMusicFolder.text = selected.label
+            toast(getString(R.string.folder_selected, selected.label))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,7 +90,7 @@ class SettingsActivity : SimpleControllerActivity() {
         binding.settingsToolbar.navigationIcon?.applyColorFilter(textColor)
         bindControls()
         updateTextColors(binding.settingsNestedScrollview)
-        applyGlassTheme(currentBackdrop)
+        applyGlassTheme(if (hasArtworkBackdrop) currentBackdrop else null)
     }
 
     private fun bindControls() = binding.apply {
@@ -101,7 +115,7 @@ class SettingsActivity : SimpleControllerActivity() {
                 } else {
                     getString(R.string.glass_style_obsidian)
                 }
-                applyGlassTheme(currentBackdrop)
+                applyGlassTheme(if (hasArtworkBackdrop) currentBackdrop else null)
             }
         }
         settingsAccentColor.text = accentModeLabel(config.accentColorMode)
@@ -152,8 +166,41 @@ class SettingsActivity : SimpleControllerActivity() {
                 }
             }
         }
+        settingsMusicFolder.text = MusicFolderHelper.currentFolder(this@SettingsActivity)?.label
+            ?: getString(R.string.all_folders)
+        settingsMusicFolderHolder.setOnClickListener { showMusicFolderOptions() }
         settingsManageExcludedFoldersHolder.setOnClickListener {
             startActivity(Intent(this@SettingsActivity, ExcludedFoldersActivity::class.java))
+        }
+    }
+
+    private fun showMusicFolderOptions() {
+        val current = MusicFolderHelper.currentFolder(this)
+        if (current == null) {
+            launchMusicFolderPicker()
+            return
+        }
+        val items = arrayListOf(
+            RadioItem(FOLDER_ACTION_PICK, getString(R.string.use_this_folder)),
+            RadioItem(FOLDER_ACTION_ALL, getString(R.string.all_folders))
+        )
+        RadioGroupDialog(this, items, FOLDER_ACTION_PICK) { selected ->
+            when (selected as Int) {
+                FOLDER_ACTION_PICK -> launchMusicFolderPicker()
+                FOLDER_ACTION_ALL -> {
+                    MusicFolderHelper.clearSelectedFolder(this)
+                    binding.settingsMusicFolder.text = getString(R.string.all_folders)
+                    toast(R.string.folder_reset_all)
+                }
+            }
+        }
+    }
+
+    private fun launchMusicFolderPicker() {
+        try {
+            pickMusicFolderLauncher.launch(null)
+        } catch (ignored: ActivityNotFoundException) {
+            toast(R.string.folder_picker_unavailable)
         }
     }
 
@@ -232,22 +279,30 @@ class SettingsActivity : SimpleControllerActivity() {
         val track = PlaybackService.currentMediaItem?.toTrack()
         val fallbackAccent = LiquidGlassHelper.resolveAccentColor(this, getProperPrimaryColor())
         if (track == null) {
+            hasArtworkBackdrop = false
             applyGlassTheme(null)
             return
         }
         getTrackCoverArt(track) { coverArt ->
-            if (coverArt == null) return@getTrackCoverArt
+            if (coverArt == null) {
+                hasArtworkBackdrop = false
+                runOnUiThread { applyGlassTheme(null) }
+                return@getTrackCoverArt
+            }
             loadGlideResource(
                 model = coverArt,
                 options = RequestOptions().centerCrop(),
                 size = Size(AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE),
-                onLoadFailed = {},
+                onLoadFailed = {
+                    hasArtworkBackdrop = false
+                    runOnUiThread { applyGlassTheme(null) }
+                },
                 onResourceReady = { drawable ->
                     val bmp = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
                     val backdrop = LiquidGlassBackdrop.fromArtwork(bmp, getProperBackgroundColor(), fallbackAccent)
                     runOnUiThread {
                         ensureActivityNotDestroyed {
-                            binding.settingsBgArt.setImageBitmap(backdrop.blurredBitmap)
+                            hasArtworkBackdrop = bmp != null
                             applyGlassTheme(backdrop)
                         }
                     }
@@ -261,10 +316,11 @@ class SettingsActivity : SimpleControllerActivity() {
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
         currentBackdrop = backdrop
         val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
+        binding.settingsBgArt.setImageBitmap(backdrop.blurredBitmap)
         binding.settingsBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
             accent,
-            binding.settingsBgArt.drawable != null
+            hasArtwork = hasArtworkBackdrop
         )
         listOf(
             binding.settingsAudioCard,

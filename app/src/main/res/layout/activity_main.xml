@@ -10,7 +10,7 @@
         android:id="@+id/main_ambient_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.40"
+        android:alpha="0.68"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 

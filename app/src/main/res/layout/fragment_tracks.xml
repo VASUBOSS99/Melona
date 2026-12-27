@@ -44,14 +44,56 @@
                         android:text="@string/your_library"
                         android:textSize="16sp" />
 
-                    <org.fossify.commons.views.MyTextView
-                        android:id="@+id/tracks_summary_subtitle"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:alpha="0.72"
-                        android:textSize="11sp"
-                        tools:text="42 Tracks · 8 Albums" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/tracks_summary_subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.72"
+                            android:textSize="11sp"
+                            tools:text="42 Tracks · 8 Albums" />
+
+                        <LinearLayout
+                            android:id="@+id/tracks_folder_chip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="2dp">
+
+                            <ImageView
+                                android:id="@+id/tracks_folder_chip_icon"
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_folders_vector" />
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/tracks_folder_chip_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="3dp"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:maxWidth="104dp"
+                                android:text="@string/all_folders"
+                                android:textSize="11sp" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
 
                 </LinearLayout>
 
@@ -135,19 +177,74 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
-            <org.fossify.commons.views.MyTextView
-                android:id="@+id/tracks_placeholder"
+            <org.fossify.musicplayer.views.LiquidGlassFrame
+                android:id="@+id/tracks_status_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:alpha="0.76"
-                android:gravity="center"
-                android:paddingStart="@dimen/activity_margin"
-                android:paddingTop="@dimen/activity_margin"
-                android:paddingEnd="@dimen/activity_margin"
-                android:text="@string/scanning_music"
-                android:textSize="@dimen/bigger_text_size"
-                android:visibility="gone" />
+                android:layout_gravity="center"
+                android:layout_marginStart="28dp"
+                android:layout_marginEnd="28dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_placeholder"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:text="@string/scanning_music"
+                        android:textSize="18sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_status_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:alpha="0.78"
+                        android:gravity="center"
+                        android:text="@string/folder_picker_hint"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/tracks_use_folder_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="16dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="18dp">
+
+                        <ImageView
+                            android:id="@+id/tracks_use_folder_icon"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_folders_vector" />
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/tracks_use_folder_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/use_this_folder"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </org.fossify.musicplayer.views.LiquidGlassFrame>
 
             <com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
                 android:id="@+id/tracks_fastscroller"

@@ -75,6 +75,9 @@ const val AUTO_FETCH_LYRICS = "auto_fetch_lyrics"
 const val LYRICS_TEXT_SCALE = "lyrics_text_scale"
 const val GLASS_STYLE = "glass_style"
 const val ACCENT_COLOR_MODE = "accent_color_mode"
+const val SELECTED_MUSIC_FOLDER_URI = "selected_music_folder_uri"
+const val SELECTED_MUSIC_FOLDER_PATH = "selected_music_folder_path"
+const val SELECTED_MUSIC_FOLDER_LABEL = "selected_music_folder_label"
 
 const val GLASS_STYLE_OBSIDIAN = 0
 const val GLASS_STYLE_FROSTED = 1

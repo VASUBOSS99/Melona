@@ -136,14 +136,14 @@ class LiquidMetaballRenderer(context: Context) {
                 bg.g = uBackdrop.eval(uvG * uBackdropSize).g;
                 bg.b = uBackdrop.eval(uvB * uBackdropSize).b;
 
-                half3 obsidianDark = half3(0.024, 0.028, 0.040);
-                half3 frostDark = half3(0.115, 0.132, 0.178);
+                half3 obsidianDark = half3(0.038, 0.052, 0.088);
+                half3 frostDark = half3(0.205, 0.245, 0.340);
                 half3 veilColor = uIsDark > 0.5
                     ? mix(obsidianDark, frostDark, half(isFrost))
-                    : mix(half3(0.88, 0.90, 0.94), half3(0.97, 0.98, 0.995), half(isFrost));
+                    : mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.54h, 0.42h, half(isFrost))
-                    : mix(0.36h, 0.58h, half(isFrost));
+                    ? mix(0.46h, 0.42h, half(isFrost))
+                    : mix(0.32h, 0.56h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
                 float2 lightDir = normalize(float2(-0.52, -0.85));

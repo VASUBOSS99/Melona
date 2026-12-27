@@ -17,11 +17,27 @@ class LiquidGlassBackdrop private constructor(
     val isDark: Boolean
 ) {
     companion object {
-        private const val DARK_DEFAULT_BG = 0xFF0B0D14.toInt()
-        private const val LIGHT_DEFAULT_BG = 0xFFF5F7FA.toInt()
-        private const val FALLBACK_BMP_SIZE = 16
-        private const val TOP_GLOW_ALPHA_DARK = 0.28f
-        private const val TOP_GLOW_ALPHA_LIGHT = 0.20f
+        private const val DARK_OBSIDIAN_BG = 0xFF0C1222.toInt()
+        private const val DARK_FROST_BG = 0xFF1A2540.toInt()
+        private const val LIGHT_DEFAULT_BG = 0xFFEEF4FC.toInt()
+        private const val AURORA_CYAN = 0xFF28D7F7.toInt()
+        private const val AURORA_VIOLET = 0xFF8C62FF.toInt()
+        private const val FALLBACK_BMP_SIZE = 64
+        private const val ORB_ONE_X = 0.22f
+        private const val ORB_ONE_Y = 0.16f
+        private const val ORB_ONE_RADIUS = 0.72f
+        private const val ORB_TWO_X = 0.84f
+        private const val ORB_TWO_Y = 0.48f
+        private const val ORB_TWO_RADIUS = 0.66f
+        private const val ORB_THREE_X = 0.28f
+        private const val ORB_THREE_Y = 0.86f
+        private const val ORB_THREE_RADIUS = 0.70f
+        private const val ORB_ONE_ALPHA_DARK = 160
+        private const val ORB_ONE_ALPHA_LIGHT = 110
+        private const val ORB_TWO_ALPHA_DARK = 112
+        private const val ORB_TWO_ALPHA_LIGHT = 88
+        private const val ORB_THREE_ALPHA_DARK = 122
+        private const val ORB_THREE_ALPHA_LIGHT = 94
         private const val COLOR_CHANNEL_MAX = 255f
 
         fun fromArtwork(
@@ -41,18 +57,54 @@ class LiquidGlassBackdrop private constructor(
         }
 
         private fun createNeutralBackdrop(isDark: Boolean, accentColor: Int): Bitmap {
-            val base = if (isDark) DARK_DEFAULT_BG else LIGHT_DEFAULT_BG
-            val tintRatio = if (isDark) TOP_GLOW_ALPHA_DARK else TOP_GLOW_ALPHA_LIGHT
-            val topColor = ColorUtils.blendARGB(base, accentColor, tintRatio)
-            val bmp = Bitmap.createBitmap(FALLBACK_BMP_SIZE, FALLBACK_BMP_SIZE, Bitmap.Config.ARGB_8888)
-            for (y in 0 until FALLBACK_BMP_SIZE) {
-                val t = y.toFloat() / (FALLBACK_BMP_SIZE - 1).toFloat()
-                val rowColor = ColorUtils.blendARGB(topColor, base, t)
-                for (x in 0 until FALLBACK_BMP_SIZE) {
-                    bmp.setPixel(x, y, rowColor)
-                }
+            val base = when {
+                isDark && LiquidGlassHelper.isObsidian() -> DARK_OBSIDIAN_BG
+                isDark -> DARK_FROST_BG
+                else -> LIGHT_DEFAULT_BG
             }
+            val size = FALLBACK_BMP_SIZE
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            canvas.drawColor(base)
+
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            drawAuroraOrb(
+                canvas, paint, size.toFloat(), ORB_ONE_X, ORB_ONE_Y, ORB_ONE_RADIUS,
+                ColorUtils.setAlphaComponent(accentColor, if (isDark) ORB_ONE_ALPHA_DARK else ORB_ONE_ALPHA_LIGHT)
+            )
+            drawAuroraOrb(
+                canvas, paint, size.toFloat(), ORB_TWO_X, ORB_TWO_Y, ORB_TWO_RADIUS,
+                ColorUtils.setAlphaComponent(AURORA_CYAN, if (isDark) ORB_TWO_ALPHA_DARK else ORB_TWO_ALPHA_LIGHT)
+            )
+            drawAuroraOrb(
+                canvas, paint, size.toFloat(), ORB_THREE_X, ORB_THREE_Y, ORB_THREE_RADIUS,
+                ColorUtils.setAlphaComponent(AURORA_VIOLET, if (isDark) ORB_THREE_ALPHA_DARK else ORB_THREE_ALPHA_LIGHT)
+            )
             return bmp
+        }
+
+        private fun drawAuroraOrb(
+            canvas: android.graphics.Canvas,
+            paint: android.graphics.Paint,
+            size: Float,
+            cxRatio: Float,
+            cyRatio: Float,
+            radiusRatio: Float,
+            centerColor: Int
+        ) {
+            val cx = size * cxRatio
+            val cy = size * cyRatio
+            val radius = size * radiusRatio
+            paint.shader = android.graphics.RadialGradient(
+                cx,
+                cy,
+                radius,
+                centerColor,
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.shader = null
         }
     }
 

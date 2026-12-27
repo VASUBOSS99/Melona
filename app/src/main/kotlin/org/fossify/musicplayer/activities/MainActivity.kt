@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Size
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.common.MediaItem
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.request.RequestOptions
@@ -43,6 +44,8 @@ class MainActivity : SimpleMusicActivity() {
         private const val SLEEP_CARD_CORNER_DP = 16f
         private const val AMBIENT_BLUR_RADIUS = 45f
         private const val AMBIENT_SAMPLE_SIZE = 128
+        private const val FOLDER_ACTION_PICK = 1
+        private const val FOLDER_ACTION_ALL = 2
     }
 
     private val PICK_IMPORT_SOURCE_INTENT = 1
@@ -50,11 +53,20 @@ class MainActivity : SimpleMusicActivity() {
     private var bus: EventBus? = null
     private var storedShowTabs = 0
     private var storedExcludedFolders = 0
+    private var storedMusicFolder = ""
     private var storedShowRecommendations = true
 
     override var isSearchBarEnabled = true
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
+    private val pickMusicFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val selected = MusicFolderHelper.persistSelectedFolder(this, uri)
+            storedMusicFolder = selected.uriString
+            toast(getString(R.string.folder_selected, selected.label))
+            refreshAllFragments(showProgress = true, forceDeepScan = true)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,8 +115,7 @@ class MainActivity : SimpleMusicActivity() {
         updateTextColors(binding.mainHolder)
         val properTextColor = getProperTextColor()
         val properPrimaryColor = getProperPrimaryColor()
-        val baseAccent = currentAccentColor.takeIf { it != 0 } ?: properPrimaryColor
-        val accent = LiquidGlassHelper.resolveAccentColor(this, baseAccent)
+        val accent = LiquidGlassHelper.resolveAccentColor(this, properPrimaryColor)
         val isDark = LiquidGlassHelper.isDarkThemeColor(getProperBackgroundColor())
 
         binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, accent, isDark)
@@ -117,8 +128,12 @@ class MainActivity : SimpleMusicActivity() {
             it.setupColors(properTextColor, accent)
         }
 
-        if (storedExcludedFolders != config.excludedFolders.hashCode()) {
-            refreshAllFragments()
+        if (storedExcludedFolders != config.excludedFolders.hashCode() ||
+            storedMusicFolder != config.selectedMusicFolderUri
+        ) {
+            storedExcludedFolders = config.excludedFolders.hashCode()
+            storedMusicFolder = config.selectedMusicFolderUri
+            refreshAllFragments(showProgress = true, forceDeepScan = storedMusicFolder.isNotEmpty())
         }
 
         if (storedShowRecommendations != config.showRecommendations) {
@@ -143,6 +158,7 @@ class MainActivity : SimpleMusicActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        mediaScanner.setStatusListener(null)
         bus?.unregister(this)
     }
 
@@ -208,6 +224,7 @@ class MainActivity : SimpleMusicActivity() {
         config.apply {
             storedShowTabs = showTabs
             storedExcludedFolders = config.excludedFolders.hashCode()
+            storedMusicFolder = selectedMusicFolderUri
             storedShowRecommendations = showRecommendations
         }
     }
@@ -218,7 +235,47 @@ class MainActivity : SimpleMusicActivity() {
         LiquidGlassHelper.syncPreferences(this)
         initFragments()
         binding.sleepTimerStop.setOnClickListener { stopSleepTimer() }
+        mediaScanner.setStatusListener { msg, _ ->
+            runOnUiThread {
+                (getAdapter()?.getTracksFragment() as? TracksFragment)?.updateScanStatus(msg)
+            }
+        }
+        // Paint cached songs immediately so startup feels instant before scanning finishes
+        getAllFragments().forEach {
+            it.setupFragment(this)
+        }
         refreshAllFragments()
+    }
+
+    fun showMusicFolderOptions() {
+        val current = MusicFolderHelper.currentFolder(this)
+        if (current == null) {
+            openMusicFolderPicker()
+            return
+        }
+        val items = arrayListOf(
+            RadioItem(FOLDER_ACTION_PICK, getString(R.string.use_this_folder)),
+            RadioItem(FOLDER_ACTION_ALL, getString(R.string.all_folders))
+        )
+        RadioGroupDialog(this, items, FOLDER_ACTION_PICK) { selected ->
+            when (selected as Int) {
+                FOLDER_ACTION_PICK -> openMusicFolderPicker()
+                FOLDER_ACTION_ALL -> {
+                    MusicFolderHelper.clearSelectedFolder(this)
+                    storedMusicFolder = ""
+                    toast(R.string.folder_reset_all)
+                    refreshAllFragments(showProgress = true, forceDeepScan = false)
+                }
+            }
+        }
+    }
+
+    fun openMusicFolderPicker() {
+        try {
+            pickMusicFolderLauncher.launch(null)
+        } catch (ignored: ActivityNotFoundException) {
+            toast(R.string.folder_picker_unavailable)
+        }
     }
 
     private fun refreshAllFragments(
@@ -644,11 +701,7 @@ class MainActivity : SimpleMusicActivity() {
         currentGlassBackdrop = backdrop
         currentAccentColor = resolvedAccent
 
-        if (hasArt) {
-            binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
-        } else {
-            binding.mainAmbientArt.setImageDrawable(null)
-        }
+        binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
         binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             baseBackgroundColor = bgColor,
             accentColor = resolvedAccent,

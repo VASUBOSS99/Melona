@@ -129,6 +129,18 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(ACCENT_COLOR_MODE, ACCENT_MODE_DEFAULT)
         set(mode) = prefs.edit { putInt(ACCENT_COLOR_MODE, mode) }
 
+    var selectedMusicFolderUri: String
+        get() = prefs.getString(SELECTED_MUSIC_FOLDER_URI, "") ?: ""
+        set(uri) = prefs.edit { putString(SELECTED_MUSIC_FOLDER_URI, uri) }
+
+    var selectedMusicFolderPath: String
+        get() = prefs.getString(SELECTED_MUSIC_FOLDER_PATH, "") ?: ""
+        set(path) = prefs.edit { putString(SELECTED_MUSIC_FOLDER_PATH, path) }
+
+    var selectedMusicFolderLabel: String
+        get() = prefs.getString(SELECTED_MUSIC_FOLDER_LABEL, "") ?: ""
+        set(label) = prefs.edit { putString(SELECTED_MUSIC_FOLDER_LABEL, label) }
+
     var playbackSpeed: Float
         get() = prefs.getFloat(PLAYBACK_SPEED, 1f)
         set(playbackSpeed) = prefs.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()

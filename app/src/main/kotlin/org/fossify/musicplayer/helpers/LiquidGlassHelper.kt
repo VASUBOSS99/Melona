@@ -20,28 +20,28 @@ object LiquidGlassHelper {
     private const val ROW_CORNER_DP = 14f
     private const val BORDER_WIDTH_DP = 1f
 
-    // Deep Mornye-inspired Obsidian dark canvas
-    private const val OBSIDIAN_DARK_BASE = 0xFF050507.toInt()
-    private const val FROST_DARK_BASE = 0xFF10131C.toInt()
-    private const val LIGHT_BASE_COLOR = 0xFFF4F6FA.toInt()
+    // Luminous Obsidian & cool slate Frosted bases (avoids gloomy pitch-black wash)
+    private const val OBSIDIAN_DARK_BASE = 0xFF0A0F1D.toInt()
+    private const val FROST_DARK_BASE = 0xFF1A2438.toInt()
+    private const val LIGHT_BASE_COLOR = 0xFFF3F6FC.toInt()
 
-    private const val DARK_GLASS_ACCENT_BLEND = 0.14f
-    private const val LIGHT_GLASS_ACCENT_BLEND = 0.10f
-    private const val DARK_GLASS_ALPHA_CARD = 190
-    private const val LIGHT_GLASS_ALPHA_CARD = 216
-    private const val ACCENT_BORDER_ALPHA = 165
-    private const val AMBIENT_TOP_TINT_DARK = 0.22f
-    private const val AMBIENT_TOP_TINT_LIGHT = 0.18f
-    private const val AMBIENT_MID_ALPHA_DARK = 236
-    private const val AMBIENT_MID_ALPHA_LIGHT = 228
-    private const val AMBIENT_BOTTOM_ALPHA_DARK = 250
-    private const val AMBIENT_BOTTOM_ALPHA_LIGHT = 244
-    private const val AMBIENT_NO_ART_ALPHA = 255
-    private const val TRACK_ROW_ALPHA_DARK = 112
-    private const val TRACK_ROW_ALPHA_LIGHT = 178
+    private const val DARK_GLASS_ACCENT_BLEND = 0.18f
+    private const val LIGHT_GLASS_ACCENT_BLEND = 0.12f
+    private const val DARK_GLASS_ALPHA_CARD = 128
+    private const val LIGHT_GLASS_ALPHA_CARD = 166
+    private const val ACCENT_BORDER_ALPHA = 185
+    private const val AMBIENT_TOP_TINT_DARK = 0.28f
+    private const val AMBIENT_TOP_TINT_LIGHT = 0.22f
+    private const val AMBIENT_MID_ALPHA_DARK = 152
+    private const val AMBIENT_MID_ALPHA_LIGHT = 178
+    private const val AMBIENT_BOTTOM_ALPHA_DARK = 176
+    private const val AMBIENT_BOTTOM_ALPHA_LIGHT = 196
+    private const val AMBIENT_NO_ART_ALPHA = 156
+    private const val TRACK_ROW_ALPHA_DARK = 104
+    private const val TRACK_ROW_ALPHA_LIGHT = 168
     private const val TRACK_ROW_SELECTED_ALPHA = 176
-    private const val TRACK_ROW_BORDER_ALPHA_DARK = 44
-    private const val TRACK_ROW_BORDER_ALPHA_LIGHT = 150
+    private const val TRACK_ROW_BORDER_ALPHA_DARK = 64
+    private const val TRACK_ROW_BORDER_ALPHA_LIGHT = 156
     private const val SELECTED_BLEND_MULTIPLIER = 2f
     private const val UNSELECTED_BLEND_DIVISOR = 2f
 

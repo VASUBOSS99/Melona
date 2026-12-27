@@ -2,12 +2,16 @@ package org.fossify.musicplayer.fragments
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
+import androidx.core.graphics.ColorUtils
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.musicplayer.R
+import org.fossify.musicplayer.activities.MainActivity
 import org.fossify.musicplayer.activities.SimpleActivity
 import org.fossify.musicplayer.adapters.RecommendedTracksAdapter
 import org.fossify.musicplayer.adapters.TracksAdapter
@@ -19,6 +23,7 @@ import org.fossify.musicplayer.extensions.mediaScanner
 import org.fossify.musicplayer.extensions.viewBinding
 import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
+import org.fossify.musicplayer.helpers.MusicFolderHelper
 import org.fossify.musicplayer.helpers.RecommendationHelper
 import org.fossify.musicplayer.helpers.RecommendedTrack
 import org.fossify.musicplayer.helpers.TAB_TRACKS
@@ -33,6 +38,9 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         private const val COLLAPSED_CHEVRON_ROTATION = 180f
         private const val EXPANDED_CHEVRON_ROTATION = 0f
         private const val SUMMARY_CORNER_DP = 24f
+        private const val STATUS_CORNER_DP = 26f
+        private const val BUTTON_CORNER_DP = 20f
+        private const val BUTTON_FILL_ALPHA = 218
     }
 
     private var tracks = ArrayList<Track>()
@@ -54,6 +62,12 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
                 playTracksAt(activity, tracks, Random.nextInt(tracks.size))
             }
         }
+        binding.tracksFolderChip.setOnClickListener {
+            (activity as? MainActivity)?.showMusicFolderOptions()
+        }
+        binding.tracksUseFolderBtn.setOnClickListener {
+            (activity as? MainActivity)?.openMusicFolderPicker()
+        }
         binding.tracksRecommendationsRefresh.setOnClickListener {
             shuffleSeed++
             refreshRecommendationsOnly(activity)
@@ -68,9 +82,14 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
 
         ensureBackgroundThread {
             tracks = context.audioHelper.getAllTracks()
+            val selectedFolder = MusicFolderHelper.currentFolder(context)
             val excludedFolders = context.config.excludedFolders
             tracks = tracks.filter {
-                !excludedFolders.contains(it.path.getParentPath())
+                if (selectedFolder != null && selectedFolder.path.isNotEmpty()) {
+                    MusicFolderHelper.isPathInsideFolder(it.path, selectedFolder.path)
+                } else {
+                    !excludedFolders.contains(it.path.getParentPath())
+                }
             }.toMutableList() as ArrayList<Track>
 
             val currentTrackId = PlaybackService.currentMediaItem?.mediaId?.toLongOrNull()
@@ -91,24 +110,28 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         }
     }
 
+    fun updateScanStatus(message: String) {
+        if (tracks.isEmpty() && message.isNotEmpty()) {
+            binding.tracksPlaceholder.text = message
+            binding.tracksStatusCard.beVisible()
+            binding.tracksUseFolderBtn.beVisible()
+        }
+    }
+
     private fun bindTracksUi(activity: BaseSimpleActivity, recommendations: List<RecommendedTrack>) {
         val scanning = activity.mediaScanner.isScanning()
         val isDark = LiquidGlassHelper.isDarkThemeColor(context.getProperBackgroundColor())
+        val selectedFolder = MusicFolderHelper.currentFolder(context)
+        binding.tracksFolderChipLabel.text = selectedFolder?.label ?: context.getString(R.string.all_folders)
         binding.tracksShimmerLoader.configureTheme(isDark)
-        val showShimmer = tracks.isEmpty() && scanning
-        binding.tracksShimmerLoader.beVisibleIf(showShimmer)
-        binding.tracksPlaceholder.text = context.getString(org.fossify.commons.R.string.no_items_found)
-        binding.tracksPlaceholder.beVisibleIf(tracks.isEmpty() && !scanning)
-
-        val shouldShowSummary = tracks.isNotEmpty() && !isSearchActive
-        binding.tracksSummaryCard.beVisibleIf(shouldShowSummary)
-        if (shouldShowSummary) {
-            val trackCount = tracks.size
-            val albumCount = tracks.map { it.albumId }.distinct().size
-            val tracksLabel = context.resources.getQuantityString(R.plurals.tracks_plural, trackCount, trackCount)
-            val albumsLabel = context.resources.getQuantityString(R.plurals.albums_plural, albumCount, albumCount)
-            binding.tracksSummarySubtitle.text = "$tracksLabel · $albumsLabel"
-        }
+        binding.tracksShimmerLoader.beVisibleIf(tracks.isEmpty() && scanning)
+        binding.updateTracksStatusCard(
+            tracksEmpty = tracks.isEmpty(),
+            isSearchActive = isSearchActive,
+            scanning = scanning,
+            scanMessage = activity.mediaScanner.lastStatusMessage
+        )
+        binding.updateTracksSummary(tracks, isSearchActive)
 
         val adapter = binding.tracksList.adapter
         if (adapter == null) {
@@ -180,21 +203,6 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         }
     }
 
-    private fun playTracksAt(activity: BaseSimpleActivity, list: List<Track>, startIndex: Int) {
-        activity.hideKeyboard()
-        activity.handleNotificationPermission { granted ->
-            if (granted) {
-                prepareAndPlay(list, startIndex)
-            } else if (context is Activity) {
-                PermissionRequiredDialog(
-                    activity,
-                    org.fossify.commons.R.string.allow_notifications_music_player,
-                    { activity.openNotificationSettings() }
-                )
-            }
-        }
-    }
-
     override fun finishActMode() {
         (binding.tracksList.adapter as? TracksAdapter)?.finishActMode()
     }
@@ -217,7 +225,11 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
             }
         )
         (binding.tracksList.adapter as? TracksAdapter)?.updateItems(filtered, text)
-        binding.tracksPlaceholder.beVisibleIf(filtered.isEmpty())
+        val noSearchMatch = filtered.isEmpty()
+        binding.tracksPlaceholder.text = context.getString(org.fossify.commons.R.string.no_items_found)
+        binding.tracksStatusSubtitle.beGoneIf(noSearchMatch)
+        binding.tracksUseFolderBtn.beGoneIf(noSearchMatch)
+        binding.tracksStatusCard.beVisibleIf(noSearchMatch)
     }
 
     override fun onSearchClosed() {
@@ -227,7 +239,9 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
             context.config.showRecommendations && tracks.isNotEmpty() && recommendedItems.isNotEmpty()
         )
         (binding.tracksList.adapter as? TracksAdapter)?.updateItems(tracks)
-        binding.tracksPlaceholder.beGoneIf(tracks.isNotEmpty())
+        binding.tracksStatusSubtitle.beVisible()
+        binding.tracksUseFolderBtn.beVisible()
+        binding.tracksStatusCard.beGoneIf(tracks.isNotEmpty())
     }
 
     override fun onSortOpen(activity: SimpleActivity) {
@@ -243,6 +257,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
             currentGlassAccent = adjustedPrimaryColor
         }
         binding.tracksPlaceholder.setTextColor(textColor)
+        binding.tracksStatusSubtitle.setTextColor(textColor)
         binding.tracksFastscroller.updateColors(adjustedPrimaryColor)
         (binding.tracksList.adapter as? TracksAdapter)?.updateColors(textColor)
         setupGlassBackdrop(currentBackdrop, currentGlassAccent)
@@ -259,6 +274,20 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksSummaryCard.viscousPressEnabled = false
         binding.tracksSummaryCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)
         binding.tracksActionsCluster.configureGlass(backdrop, accent, isDark)
+        binding.tracksStatusCard.viscousPressEnabled = false
+        binding.tracksStatusCard.configureGlass(backdrop, accent, isDark, STATUS_CORNER_DP)
+
+        val buttonTextColor = if (LiquidGlassHelper.isDarkThemeColor(accent)) Color.WHITE else Color.BLACK
+        binding.tracksUseFolderBtn.background = GradientDrawable().apply {
+            setColor(ColorUtils.setAlphaComponent(accent, BUTTON_FILL_ALPHA))
+            cornerRadius = BUTTON_CORNER_DP * resources.displayMetrics.density
+        }
+        binding.tracksUseFolderLabel.setTextColor(buttonTextColor)
+        binding.tracksUseFolderIcon.applyColorFilter(buttonTextColor)
+        binding.tracksFolderChipLabel.setTextColor(accent)
+        binding.tracksFolderChipIcon.applyColorFilter(accent)
+        binding.tracksPlaceholder.setTextColor(textColor)
+        binding.tracksStatusSubtitle.setTextColor(textColor)
 
         binding.tracksSummaryTitle.setTextColor(textColor)
         binding.tracksSummarySubtitle.setTextColor(textColor)
@@ -275,4 +304,55 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
 
         recommendationsAdapter?.updateTheme(textColor, accent, bgColor)
     }
+}
+
+private fun TracksFragment.playTracksAt(activity: BaseSimpleActivity, list: List<Track>, startIndex: Int) {
+    activity.hideKeyboard()
+    activity.handleNotificationPermission { granted ->
+        if (granted) {
+            prepareAndPlay(list, startIndex)
+        } else if (context is Activity) {
+            PermissionRequiredDialog(
+                activity,
+                org.fossify.commons.R.string.allow_notifications_music_player,
+                { activity.openNotificationSettings() }
+            )
+        }
+    }
+}
+
+private fun FragmentTracksBinding.updateTracksStatusCard(
+    tracksEmpty: Boolean,
+    isSearchActive: Boolean,
+    scanning: Boolean,
+    scanMessage: String
+) {
+    val ctx = root.context
+    if (tracksEmpty && !isSearchActive) {
+        tracksPlaceholder.text = when {
+            scanning && scanMessage.isNotEmpty() -> scanMessage
+            scanning -> ctx.getString(R.string.scanning_music)
+            else -> ctx.getString(org.fossify.commons.R.string.no_items_found)
+        }
+        tracksStatusSubtitle.text = ctx.getString(R.string.folder_picker_hint)
+        tracksUseFolderBtn.beVisible()
+        tracksStatusCard.beVisible()
+    } else if (!tracksEmpty) {
+        tracksStatusCard.beGone()
+    }
+}
+
+private fun FragmentTracksBinding.updateTracksSummary(
+    tracks: List<Track>,
+    isSearchActive: Boolean
+) {
+    val shouldShowSummary = tracks.isNotEmpty() && !isSearchActive
+    tracksSummaryCard.beVisibleIf(shouldShowSummary)
+    if (!shouldShowSummary) return
+    val ctx = root.context
+    val trackCount = tracks.size
+    val albumCount = tracks.map { it.albumId }.distinct().size
+    val tracksLabel = ctx.resources.getQuantityString(R.plurals.tracks_plural, trackCount, trackCount)
+    val albumsLabel = ctx.resources.getQuantityString(R.plurals.albums_plural, albumCount, albumCount)
+    tracksSummarySubtitle.text = "$tracksLabel · $albumsLabel"
 }

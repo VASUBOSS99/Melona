@@ -31,7 +31,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fossify-music-player-debug-apk
+          name: melona-debug-apk
           path: app/build/outputs/apk/foss/debug/*.apk
 
       - name: Publish test prerelease APK

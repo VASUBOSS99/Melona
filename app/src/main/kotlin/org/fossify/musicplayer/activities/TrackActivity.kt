@@ -281,11 +281,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         val textColor = getProperTextColor()
         val isDark = backdrop.isDark
 
-        if (hasArt) {
-            binding.activityTrackBgArt.setImageBitmap(backdrop.blurredBitmap)
-        } else {
-            binding.activityTrackBgArt.setImageDrawable(null)
-        }
+        binding.activityTrackBgArt.setImageBitmap(backdrop.blurredBitmap)
         binding.activityTrackBgScrim.background =
             LiquidGlassHelper.createAmbientScrimDrawable(bgColor, resolvedAccent, hasArt)
 
