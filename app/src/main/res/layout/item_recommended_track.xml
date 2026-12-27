@@ -2,14 +2,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/rec_track_card"
-    android:layout_width="136dp"
+    android:layout_width="132dp"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="10dp"
+    android:layout_marginEnd="8dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,23 +19,21 @@
 
         <ImageView
             android:id="@+id/rec_track_image"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/album" />
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/rec_track_badge"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
+            android:alpha="0.78"
             android:ellipsize="end"
-            android:gravity="center"
+            android:gravity="end"
             android:maxLines="1"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="3dp"
             android:textSize="11sp"
-            android:textStyle="bold"
             tools:text="New" />
 
     </LinearLayout>
@@ -46,9 +44,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:textSize="13sp"
-        android:textStyle="bold"
         tools:text="Midnight City" />
 
     <org.fossify.commons.views.MyTextView
@@ -56,10 +54,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:alpha="0.72"
+        android:alpha="0.65"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="11sp"
+        android:textSize="12sp"
         tools:text="M83" />
 
 </LinearLayout>

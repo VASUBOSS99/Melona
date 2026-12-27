@@ -87,7 +87,7 @@
     <string name="rescan_media">Rescan media</string>
     <string name="show_recommendations">Show recommended songs</string>
     <!-- Home & Recommendations -->
-    <string name="your_library">Your Music</string>
+    <string name="your_library">Your music</string>
     <string name="play_all">Play</string>
     <string name="shuffle_all">Shuffle</string>
     <string name="recommended_for_you">Recommended for you</string>

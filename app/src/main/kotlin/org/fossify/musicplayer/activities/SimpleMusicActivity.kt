@@ -8,6 +8,7 @@ import androidx.core.os.postDelayed
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import org.fossify.commons.dialogs.PermissionRequiredDialog
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.openNotificationSettings
@@ -16,6 +17,8 @@ import org.fossify.musicplayer.extensions.isReallyPlaying
 import org.fossify.musicplayer.extensions.maybeForceNext
 import org.fossify.musicplayer.extensions.maybeForcePrevious
 import org.fossify.musicplayer.extensions.maybeRestartOnPrevious
+import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
+import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.views.CurrentTrackBar
 
 /**
@@ -30,6 +33,7 @@ abstract class SimpleMusicActivity : SimpleControllerActivity(), Player.Listener
     private var trackBarView: CurrentTrackBar? = null
     private val progressHandler = Handler(Looper.getMainLooper())
     protected var currentAccentColor: Int = 0
+    protected var currentGlassBackdrop: LiquidGlassBackdrop? = null
 
     override fun onResume() {
         super.onResume()
@@ -85,7 +89,8 @@ abstract class SimpleMusicActivity : SimpleControllerActivity(), Player.Listener
         trackBarView?.apply {
             withPlayer {
                 val accent = if (currentAccentColor != 0) currentAccentColor else getProperPrimaryColor()
-                updateColors(accent)
+                val isDark = LiquidGlassHelper.isDarkThemeColor(getProperBackgroundColor())
+                updateGlass(currentGlassBackdrop, accent, isDark)
                 updateCurrentTrack(currentMediaItem)
                 updateTrackState(isReallyPlaying)
                 updateProgress(currentPosition, duration)

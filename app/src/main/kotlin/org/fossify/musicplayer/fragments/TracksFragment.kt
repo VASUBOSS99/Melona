@@ -2,7 +2,6 @@ package org.fossify.musicplayer.fragments
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
 import android.util.AttributeSet
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.PermissionRequiredDialog
@@ -18,6 +17,7 @@ import org.fossify.musicplayer.extensions.audioHelper
 import org.fossify.musicplayer.extensions.config
 import org.fossify.musicplayer.extensions.mediaScanner
 import org.fossify.musicplayer.extensions.viewBinding
+import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.RecommendationHelper
 import org.fossify.musicplayer.helpers.RecommendedTrack
@@ -40,6 +40,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
     private var recommendationsAdapter: RecommendedTracksAdapter? = null
     private var shuffleSeed = 0
     private var isSearchActive = false
+    private var currentBackdrop: LiquidGlassBackdrop? = null
     private var currentGlassAccent = context.getProperPrimaryColor()
     private val binding by viewBinding(FragmentTracksBinding::bind)
 
@@ -106,7 +107,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
             val albumCount = tracks.map { it.albumId }.distinct().size
             val tracksLabel = context.resources.getQuantityString(R.plurals.tracks_plural, trackCount, trackCount)
             val albumsLabel = context.resources.getQuantityString(R.plurals.albums_plural, albumCount, albumCount)
-            binding.tracksSummarySubtitle.text = "$tracksLabel • $albumsLabel"
+            binding.tracksSummarySubtitle.text = "$tracksLabel · $albumsLabel"
         }
 
         val adapter = binding.tracksList.adapter
@@ -153,7 +154,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksRecommendationsToggle.rotation =
             if (expanded) EXPANDED_CHEVRON_ROTATION else COLLAPSED_CHEVRON_ROTATION
 
-        setupGlassAccent(currentGlassAccent)
+        setupGlassBackdrop(currentBackdrop, currentGlassAccent)
     }
 
     fun refreshRecommendationsOnly(activity: BaseSimpleActivity) {
@@ -244,27 +245,30 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksPlaceholder.setTextColor(textColor)
         binding.tracksFastscroller.updateColors(adjustedPrimaryColor)
         (binding.tracksList.adapter as? TracksAdapter)?.updateColors(textColor)
-        setupGlassAccent(currentGlassAccent)
+        setupGlassBackdrop(currentBackdrop, currentGlassAccent)
     }
 
-    override fun setupGlassAccent(accentColor: Int) {
+    override fun setupGlassBackdrop(backdrop: LiquidGlassBackdrop?, accentColor: Int) {
+        currentBackdrop = backdrop
         currentGlassAccent = accentColor
         val bgColor = context.getProperBackgroundColor()
         val textColor = context.getProperTextColor()
         val accent = if (currentGlassAccent != 0) currentGlassAccent else context.getProperPrimaryColor()
+        val isDark = LiquidGlassHelper.isDarkThemeColor(bgColor)
 
-        LiquidGlassHelper.applyGlassCard(binding.tracksSummaryCard, bgColor, accent, SUMMARY_CORNER_DP)
-        LiquidGlassHelper.applyGlassPill(binding.tracksPlayAllBtn, bgColor, accent)
-        LiquidGlassHelper.applyGlassAccentButton(binding.tracksShuffleAllBtn, bgColor, accent)
+        binding.tracksSummaryCard.viscousPressEnabled = false
+        binding.tracksSummaryCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)
+        binding.tracksActionsCluster.configureGlass(backdrop, accent, isDark)
 
         binding.tracksSummaryTitle.setTextColor(textColor)
         binding.tracksSummarySubtitle.setTextColor(textColor)
         binding.tracksPlayAllLabel.setTextColor(textColor)
         binding.tracksPlayAllIcon.applyColorFilter(textColor)
-        binding.tracksShuffleAllLabel.setTextColor(Color.WHITE)
-        binding.tracksShuffleAllIcon.applyColorFilter(Color.WHITE)
+        binding.tracksShuffleAllLabel.setTextColor(accent)
+        binding.tracksShuffleAllIcon.applyColorFilter(accent)
 
-        LiquidGlassHelper.applyGlassCard(binding.tracksRecommendationsCard, bgColor, accent, SUMMARY_CORNER_DP)
+        binding.tracksRecommendationsCard.viscousPressEnabled = false
+        binding.tracksRecommendationsCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)
         binding.tracksRecommendationsTitle.setTextColor(textColor)
         binding.tracksRecommendationsRefresh.applyColorFilter(textColor)
         binding.tracksRecommendationsToggle.applyColorFilter(textColor)

@@ -28,10 +28,15 @@ class RecommendedTracksAdapter(
 ) : RecyclerView.Adapter<RecommendedTracksAdapter.ViewHolder>() {
 
     companion object {
-        private const val CARD_CORNER_DP = 16f
-        private const val ART_CORNER_DP = 10f
-        private const val BADGE_CORNER_DP = 999f
-        private const val BADGE_BG_ALPHA = 54
+        private const val CARD_CORNER_DP = 12f
+        private const val ART_CORNER_DP = 8f
+        private const val STROKE_DP = 1f
+        private const val DARK_CARD_BG = 0xFF141824.toInt()
+        private const val LIGHT_CARD_BG = 0xFFFFFFFF.toInt()
+        private const val DARK_SURFACE_ALPHA = 132
+        private const val LIGHT_SURFACE_ALPHA = 192
+        private const val DARK_BORDER_ALPHA = 26
+        private const val LIGHT_BORDER_ALPHA = 130
     }
 
     private var textColor = activity.getProperTextColor()
@@ -51,29 +56,28 @@ class RecommendedTracksAdapter(
         val item = items.getOrNull(position) ?: return
         val track = item.track
         val density = holder.itemView.resources.displayMetrics.density
+        val isDark = LiquidGlassHelper.isDarkThemeColor(baseBgColor)
 
         holder.binding.apply {
-            LiquidGlassHelper.applyGlassCard(
-                view = recTrackCard,
-                baseBackgroundColor = baseBgColor,
-                accentColor = accentColor,
-                cornerRadiusDp = CARD_CORNER_DP
-            )
+            val surfaceBase = if (isDark) DARK_CARD_BG else LIGHT_CARD_BG
+            val surfaceAlpha = if (isDark) DARK_SURFACE_ALPHA else LIGHT_SURFACE_ALPHA
+            val borderAlpha = if (isDark) DARK_BORDER_ALPHA else LIGHT_BORDER_ALPHA
+            recTrackCard.background = GradientDrawable().apply {
+                setColor(ColorUtils.setAlphaComponent(surfaceBase, surfaceAlpha))
+                cornerRadius = CARD_CORNER_DP * density
+                setStroke(
+                    (STROKE_DP * density).toInt().coerceAtLeast(1),
+                    ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha)
+                )
+            }
+            recTrackCard.clipToOutline = true
 
             recTrackTitle.text = track.title
             recTrackTitle.setTextColor(textColor)
-
             recTrackArtist.text = track.artist
             recTrackArtist.setTextColor(textColor)
-
             recTrackBadge.text = activity.getString(item.reasonRes)
-            recTrackBadge.setTextColor(
-                if (LiquidGlassHelper.isDarkThemeColor(baseBgColor)) Color.WHITE else accentColor
-            )
-            recTrackBadge.background = GradientDrawable().apply {
-                setColor(ColorUtils.setAlphaComponent(accentColor, BADGE_BG_ALPHA))
-                cornerRadius = BADGE_CORNER_DP * density
-            }
+            recTrackBadge.setTextColor(accentColor)
 
             val placeholder = activity.resources.getBiggerPlaceholder(textColor)
             val options = RequestOptions()
@@ -96,12 +100,6 @@ class RecommendedTracksAdapter(
                 }
             }
         }
-    }
-
-    fun updateItems(newItems: List<RecommendedTrack>) {
-        items.clear()
-        items.addAll(newItems)
-        notifyDataSetChanged()
     }
 
     fun updateTheme(newTextColor: Int, newAccentColor: Int, newBaseBgColor: Int) {

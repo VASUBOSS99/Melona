@@ -18,6 +18,7 @@ import org.fossify.commons.extensions.*
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.databinding.ViewCurrentTrackBarBinding
 import org.fossify.musicplayer.extensions.*
+import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
 
 class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLayout(context, attributeSet) {
@@ -28,7 +29,6 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
     }
 
     private val binding by viewBinding(ViewCurrentTrackBarBinding::bind)
-    private var currentAccentColor: Int = context.getProperPrimaryColor()
 
     fun initialize(
         togglePlayback: () -> Unit,
@@ -46,20 +46,30 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         }
     }
 
-    fun updateColors(accentColor: Int = context.getProperPrimaryColor()) {
-        currentAccentColor = accentColor
+    fun updateGlass(
+        backdrop: LiquidGlassBackdrop?,
+        accentColor: Int = context.getProperPrimaryColor(),
+        isDark: Boolean = LiquidGlassHelper.isDarkThemeColor(context.getProperBackgroundColor())
+    ) {
         val bgColor = context.getProperBackgroundColor()
         val textColor = context.getProperTextColor()
-        LiquidGlassHelper.applyGlassPill(this, bgColor, accentColor)
+
+        binding.currentTrackGlass.configureGlass(
+            backdrop = backdrop,
+            accentColor = accentColor,
+            isDark = isDark,
+            isPill = true
+        )
+        binding.currentTrackControlsCluster.configureGlass(backdrop, accentColor, isDark)
         binding.currentTrackLabel.setTextColor(textColor)
         binding.currentTrackPrev.applyColorFilter(textColor)
         binding.currentTrackNext.applyColorFilter(textColor)
         binding.currentTrackPlayPause.applyColorFilter(textColor)
 
-        val isDark = LiquidGlassHelper.isDarkThemeColor(bgColor)
+        val darkSurface = LiquidGlassHelper.isDarkThemeColor(bgColor)
         val trackBg = ColorUtils.setAlphaComponent(
-            if (isDark) Color.WHITE else Color.BLACK,
-            if (isDark) TRACK_BG_ALPHA_DARK else TRACK_BG_ALPHA_LIGHT
+            if (darkSurface) Color.WHITE else Color.BLACK,
+            if (darkSurface) TRACK_BG_ALPHA_DARK else TRACK_BG_ALPHA_LIGHT
         )
         binding.currentTrackProgress.progressTintList = ColorStateList.valueOf(accentColor)
         binding.currentTrackProgress.progressBackgroundTintList = ColorStateList.valueOf(trackBg)
@@ -75,7 +85,7 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         }
 
         val artist = if (track.artist.trim().isNotEmpty() && track.artist != MediaStore.UNKNOWN_STRING) {
-            " • ${track.artist}"
+            " · ${track.artist}"
         } else {
             ""
         }

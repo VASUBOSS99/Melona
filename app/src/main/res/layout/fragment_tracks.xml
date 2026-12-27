@@ -11,109 +11,117 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <LinearLayout
+        <org.fossify.musicplayer.views.LiquidGlassFrame
             android:id="@+id/tracks_summary_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="8dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="6dp"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="12dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
             android:visibility="gone"
             tools:visibility="visible">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/tracks_summary_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/your_library"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/tracks_summary_subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:alpha="0.78"
-                    android:textSize="12sp"
-                    tools:text="42 Tracks • 8 Albums" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/tracks_play_all_btn"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:padding="12dp">
 
-                <ImageView
-                    android:id="@+id/tracks_play_all_icon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_play_vector" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/tracks_play_all_label"
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_summary_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/your_library"
+                        android:textSize="17sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_summary_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.72"
+                        android:textSize="12sp"
+                        tools:text="42 Tracks · 8 Albums" />
+
+                </LinearLayout>
+
+                <org.fossify.musicplayer.views.LiquidDropletCluster
+                    android:id="@+id/tracks_actions_cluster"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="@string/play_all"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:id="@+id/tracks_play_all_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:id="@+id/tracks_play_all_icon"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_play_vector" />
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/tracks_play_all_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/play_all"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/tracks_shuffle_all_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:id="@+id/tracks_shuffle_all_icon"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_shuffle_vector" />
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/tracks_shuffle_all_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/shuffle_all"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
+
+                </org.fossify.musicplayer.views.LiquidDropletCluster>
 
             </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/tracks_shuffle_all_btn"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <ImageView
-                    android:id="@+id/tracks_shuffle_all_icon"
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_shuffle_vector" />
-
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/tracks_shuffle_all_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:text="@string/shuffle_all"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
+        </org.fossify.musicplayer.views.LiquidGlassFrame>
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -145,77 +153,82 @@
                     android:layout_height="match_parent"
                     android:clipToPadding="false"
                     android:layoutAnimation="@anim/layout_animation"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="6dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="8dp"
                     app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
 
             </com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller>
 
         </FrameLayout>
 
-        <LinearLayout
+        <org.fossify.musicplayer.views.LiquidGlassFrame
             android:id="@+id/tracks_recommendations_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="4dp"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="16dp"
             android:layout_marginBottom="8dp"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
             android:visibility="gone"
             tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="14dp"
-                android:paddingEnd="10dp">
+                android:orientation="vertical"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
 
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/tracks_recommendations_title"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/recommended_for_you"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="8dp">
 
-                <ImageView
-                    android:id="@+id/tracks_recommendations_refresh"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/refresh_recommendations"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_refresh_vector" />
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_recommendations_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/recommended_for_you"
+                        android:textSize="14sp" />
 
-                <ImageView
-                    android:id="@+id/tracks_recommendations_toggle"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/toggle_recommendations"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_chevron_down_vector" />
+                    <ImageView
+                        android:id="@+id/tracks_recommendations_refresh"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/refresh_recommendations"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_refresh_vector" />
+
+                    <ImageView
+                        android:id="@+id/tracks_recommendations_toggle"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/toggle_recommendations"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_chevron_down_vector" />
+
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/tracks_recommendations_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="4dp"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
             </LinearLayout>
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/tracks_recommendations_list"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="2dp"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-        </LinearLayout>
+        </org.fossify.musicplayer.views.LiquidGlassFrame>
 
     </LinearLayout>
 </org.fossify.musicplayer.fragments.TracksFragment>

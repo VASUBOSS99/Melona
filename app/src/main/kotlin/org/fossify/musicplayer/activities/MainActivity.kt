@@ -2,7 +2,6 @@ package org.fossify.musicplayer.activities
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.net.Uri
@@ -12,9 +11,7 @@ import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.request.RequestOptions
-import me.grantland.widget.AutofitHelper
 import org.fossify.musicplayer.BuildConfig
-import org.fossify.commons.databinding.BottomTablayoutItemBinding
 import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
@@ -35,6 +32,7 @@ import org.fossify.musicplayer.helpers.M3uImporter.ImportResult
 import org.fossify.musicplayer.models.Events
 import org.fossify.musicplayer.playback.CustomCommands
 import org.fossify.musicplayer.playback.PlaybackService
+import org.fossify.musicplayer.views.LiquidTabItem
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -102,15 +100,13 @@ class MainActivity : SimpleMusicActivity() {
 
         updateMenuColors()
         updateTextColors(binding.mainHolder)
-        setupTabColors()
         val properTextColor = getProperTextColor()
         val properPrimaryColor = getProperPrimaryColor()
-        LiquidGlassHelper.applyGlassCard(
-            binding.sleepTimerHolder,
-            getProperBackgroundColor(),
-            properPrimaryColor,
-            SLEEP_CARD_CORNER_DP
-        )
+        val accent = if (currentAccentColor != 0) currentAccentColor else properPrimaryColor
+        val isDark = LiquidGlassHelper.isDarkThemeColor(getProperBackgroundColor())
+
+        binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, accent, isDark)
+        binding.sleepTimerHolder.configureGlass(currentGlassBackdrop, accent, isDark, SLEEP_CARD_CORNER_DP)
         binding.sleepTimerStop.applyColorFilter(properTextColor)
         binding.loadingProgressBar.setIndicatorColor(properPrimaryColor)
         binding.loadingProgressBar.trackColor = properPrimaryColor.adjustAlpha(LOWER_ALPHA)
@@ -261,61 +257,35 @@ class MainActivity : SimpleMusicActivity() {
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
 
             override fun onPageSelected(position: Int) {
-                binding.mainTabsHolder.getTabAt(position)?.select()
+                binding.mainTabsHolder.selectTab(position, animate = true)
                 getAllFragments().forEach {
                     it.finishActMode()
                 }
                 refreshMenuItems(position)
             }
         })
-        binding.viewPager.currentItem = config.lastUsedViewPagerPage
+        val startPage = config.lastUsedViewPagerPage.coerceIn(0, (getVisibleTabs().size - 1).coerceAtLeast(0))
+        binding.viewPager.currentItem = startPage
+        binding.mainTabsHolder.selectTab(startPage, animate = false)
     }
 
     private fun setupTabs() {
-        binding.mainTabsHolder.removeAllTabs()
-        getVisibleTabs().forEach { value ->
-            binding.mainTabsHolder.newTab().setCustomView(org.fossify.commons.R.layout.bottom_tablayout_item).apply {
-                val tabItemBinding = BottomTablayoutItemBinding.bind(customView!!)
-                tabItemBinding.tabItemIcon.setImageDrawable(getTabIcon(value))
-                tabItemBinding.tabItemLabel.text = getTabLabel(value)
-                AutofitHelper.create(tabItemBinding.tabItemLabel)
-                binding.mainTabsHolder.addTab(this)
+        val visibleTabs = getVisibleTabs()
+        val tabItems = visibleTabs.map { value ->
+            LiquidTabItem(tabId = value, icon = getTabIcon(value), label = getTabLabel(value))
+        }
+        val initialTab = config.lastUsedViewPagerPage.coerceIn(0, (tabItems.size - 1).coerceAtLeast(0))
+        binding.mainTabsHolder.setTabs(tabItems, initialTab)
+        binding.mainTabsHolder.onTabSelected = { position ->
+            binding.viewPager.currentItem = position
+            binding.viewPager.post {
+                getAdapter()?.getFragmentAt(position)?.onSearchQueryChanged(
+                    text = binding.mainMenu.getCurrentQuery()
+                )
             }
         }
-
-        binding.mainTabsHolder.onTabSelectionChanged(
-            tabUnselectedAction = {
-                updateBottomTabItemColors(it.customView, false)
-            },
-            tabSelectedAction = {
-                binding.viewPager.currentItem = it.position
-                updateBottomTabItemColors(it.customView, true)
-                binding.viewPager.post {
-                    getAdapter()?.getFragmentAt(it.position)?.onSearchQueryChanged(
-                        text = binding.mainMenu.getCurrentQuery()
-                    )
-                }
-            }
-        )
-
-        binding.mainTabsContainer.beGoneIf(binding.mainTabsHolder.tabCount == 1)
+        binding.mainTabsContainer.beGoneIf(visibleTabs.size <= 1)
     }
-
-    private fun setupTabColors() {
-        val activeView = binding.mainTabsHolder.getTabAt(binding.viewPager.currentItem)?.customView
-        updateBottomTabItemColors(activeView, true)
-
-        getInactiveTabIndexes(binding.viewPager.currentItem).forEach { index ->
-            val inactiveView = binding.mainTabsHolder.getTabAt(index)?.customView
-            updateBottomTabItemColors(inactiveView, false)
-        }
-
-        val accent = if (currentAccentColor != 0) currentAccentColor else getProperPrimaryColor()
-        LiquidGlassHelper.applyGlassPill(binding.mainTabsHolder, getProperBackgroundColor(), accent)
-    }
-
-    private fun getInactiveTabIndexes(activeIndex: Int) =
-        (0 until binding.mainTabsHolder.tabCount).filter { it != activeIndex }
 
     private fun getTabIcon(position: Int): Drawable {
         val drawableId = when (position) {
@@ -611,13 +581,13 @@ class MainActivity : SimpleMusicActivity() {
         val track = mediaItem?.toTrack()
         val fallbackAccent = getProperPrimaryColor()
         if (track == null) {
-            applyAmbientTheme(fallbackAccent, null)
+            applyAmbientTheme(null, fallbackAccent)
             return
         }
 
         getTrackCoverArt(track) { coverArt ->
             if (coverArt == null) {
-                runOnUiThread { applyAmbientTheme(fallbackAccent, null) }
+                runOnUiThread { applyAmbientTheme(null, fallbackAccent) }
                 return@getTrackCoverArt
             }
 
@@ -626,15 +596,15 @@ class MainActivity : SimpleMusicActivity() {
                 options = RequestOptions().centerCrop(),
                 size = Size(AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE),
                 onLoadFailed = {
-                    runOnUiThread { applyAmbientTheme(fallbackAccent, null) }
+                    runOnUiThread { applyAmbientTheme(null, fallbackAccent) }
                 },
                 onResourceReady = { drawable ->
                     val bitmap = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
-                    val accent = LiquidGlassBitmapHelper.extractAccentColor(bitmap, fallbackAccent)
-                    val blurred = bitmap?.let { LiquidGlassBitmapHelper.createBlurredBackdrop(it) }
+                    val bgColor = getProperBackgroundColor()
+                    val backdrop = LiquidGlassBackdrop.fromArtwork(bitmap, bgColor, fallbackAccent)
                     runOnUiThread {
                         ensureActivityNotDestroyed {
-                            applyAmbientTheme(accent, blurred)
+                            applyAmbientTheme(backdrop, fallbackAccent, hasArt = bitmap != null)
                         }
                     }
                 }
@@ -642,25 +612,32 @@ class MainActivity : SimpleMusicActivity() {
         }
     }
 
-    private fun applyAmbientTheme(accentColor: Int, blurredBitmap: Bitmap?) {
-        currentAccentColor = accentColor
+    private fun applyAmbientTheme(
+        readyBackdrop: LiquidGlassBackdrop?,
+        fallbackAccent: Int,
+        hasArt: Boolean = false
+    ) {
         val bgColor = getProperBackgroundColor()
-        if (blurredBitmap != null) {
-            binding.mainAmbientArt.setImageBitmap(blurredBitmap)
+        val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, fallbackAccent)
+        currentGlassBackdrop = backdrop
+        currentAccentColor = backdrop.accentColor
+
+        if (hasArt) {
+            binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
         } else {
             binding.mainAmbientArt.setImageDrawable(null)
         }
         binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             baseBackgroundColor = bgColor,
-            accentColor = accentColor,
-            hasArtwork = blurredBitmap != null
+            accentColor = backdrop.accentColor,
+            hasArtwork = hasArt
         )
 
-        binding.currentTrackBar.root.updateColors(accentColor)
-        setupTabColors()
-        LiquidGlassHelper.applyGlassCard(binding.sleepTimerHolder, bgColor, accentColor, SLEEP_CARD_CORNER_DP)
+        binding.currentTrackBar.root.updateGlass(backdrop, backdrop.accentColor, backdrop.isDark)
+        binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), backdrop.accentColor, backdrop.isDark)
+        binding.sleepTimerHolder.configureGlass(backdrop, backdrop.accentColor, backdrop.isDark, SLEEP_CARD_CORNER_DP)
         getAllFragments().forEach {
-            it.setupGlassAccent(accentColor)
+            it.setupGlassBackdrop(backdrop, backdrop.accentColor)
         }
     }
 }

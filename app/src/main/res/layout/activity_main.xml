@@ -10,7 +10,7 @@
         android:id="@+id/main_ambient_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.45"
+        android:alpha="0.40"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
@@ -64,8 +64,8 @@
                 layout="@layout/view_current_track_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
                 android:layout_marginBottom="8dp"
                 app:layout_constraintBottom_toTopOf="@+id/main_tabs_container" />
 
@@ -75,24 +75,21 @@
                 android:layout_height="wrap_content"
                 app:layout_constraintBottom_toBottomOf="parent">
 
-                <com.google.android.material.tabs.TabLayout
+                <org.fossify.musicplayer.views.LiquidGlassTabBar
                     android:id="@+id/main_tabs_holder"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="12dp"
-                    android:layout_marginBottom="8dp"
-                    app:tabIndicator="@null"
-                    app:tabMinWidth="150dp"
-                    app:tabRippleColor="@null" />
+                    android:layout_height="60dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="8dp" />
 
             </FrameLayout>
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <org.fossify.musicplayer.views.LiquidGlassFrame
                 android:id="@+id/sleep_timer_holder"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="16dp"
                 android:layout_marginBottom="8dp"
                 android:clickable="true"
                 android:focusable="true"
@@ -101,64 +98,52 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 tools:visibility="visible">
 
-                <ImageView
-                    android:id="@+id/sleep_timer_divider_top"
-                    android:layout_width="0dp"
-                    android:layout_height="1px"
-                    android:background="@color/divider_grey"
-                    android:visibility="gone"
-                    app:layout_constraintBottom_toTopOf="@+id/sleep_timer_stop"
-                    app:layout_constraintEnd_toEndOf="@+id/sleep_timer_stop"
-                    app:layout_constraintStart_toStartOf="@+id/sleep_timer_label" />
-
-                <ImageView
-                    android:id="@+id/sleep_timer_divider_start"
-                    android:layout_width="1px"
-                    android:layout_height="0dp"
-                    android:background="@color/divider_grey"
-                    android:visibility="gone"
-                    app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
-                    app:layout_constraintStart_toStartOf="@+id/sleep_timer_label"
-                    app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop" />
-
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/sleep_timer_label"
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:paddingStart="@dimen/normal_margin"
-                    android:paddingEnd="@dimen/normal_margin"
-                    android:text="@string/sleep_timer"
-                    android:textSize="@dimen/big_text_size"
-                    app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
-                    app:layout_constraintEnd_toStartOf="@+id/sleep_timer_value"
-                    app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop" />
+                    android:paddingVertical="4dp">
 
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/sleep_timer_value"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="00:00"
-                    android:textSize="@dimen/big_text_size"
-                    app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
-                    app:layout_constraintEnd_toStartOf="@+id/sleep_timer_stop"
-                    app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop"
-                    tools:ignore="HardcodedText" />
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/sleep_timer_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/sleep_timer"
+                        android:textSize="14sp"
+                        app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
+                        app:layout_constraintEnd_toStartOf="@+id/sleep_timer_value"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop" />
 
-                <ImageView
-                    android:id="@+id/sleep_timer_stop"
-                    android:layout_width="@dimen/normal_icon_size"
-                    android:layout_height="@dimen/normal_icon_size"
-                    android:layout_marginStart="@dimen/tiny_margin"
-                    android:layout_marginEnd="@dimen/tiny_margin"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@null"
-                    android:padding="@dimen/medium_margin"
-                    android:src="@drawable/ic_cross_vector"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent" />
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/sleep_timer_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="00:00"
+                        android:textSize="14sp"
+                        app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
+                        app:layout_constraintEnd_toStartOf="@+id/sleep_timer_stop"
+                        app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop"
+                        tools:ignore="HardcodedText" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                    <ImageView
+                        android:id="@+id/sleep_timer_stop"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@null"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_cross_vector"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </org.fossify.musicplayer.views.LiquidGlassFrame>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </RelativeLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

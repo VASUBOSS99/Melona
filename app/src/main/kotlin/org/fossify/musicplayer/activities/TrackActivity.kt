@@ -2,7 +2,6 @@ package org.fossify.musicplayer.activities
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -12,13 +11,12 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.util.Size
-import android.view.GestureDetector
 import android.view.MotionEvent
-import android.widget.SeekBar
+import android.view.animation.DecelerateInterpolator
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.scale
 import androidx.core.os.postDelayed
-import androidx.core.view.GestureDetectorCompat
 import androidx.media3.common.MediaItem
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
@@ -62,6 +60,7 @@ import org.fossify.musicplayer.extensions.toMediaItem
 import org.fossify.musicplayer.extensions.toTrack
 import org.fossify.musicplayer.extensions.updatePlayPauseIcon
 import org.fossify.musicplayer.fragments.PlaybackSpeedFragment
+import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
 import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.PlaybackSetting
@@ -70,31 +69,42 @@ import org.fossify.musicplayer.interfaces.PlaybackSpeedListener
 import org.fossify.musicplayer.models.Track
 import org.fossify.musicplayer.playback.CustomCommands
 import org.fossify.musicplayer.playback.PlaybackService
+import org.fossify.musicplayer.views.LiquidSeekBar
 import java.text.DecimalFormat
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
 class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     companion object {
-        private const val SWIPE_DOWN_THRESHOLD = 100
+        private const val DISMISS_THRESHOLD_DP = 110f
+        private const val VISCOUS_PULL_FACTOR = 0.56f
+        private const val DISMISS_SCALE_DELTA = 0.07f
+        private const val DISMISS_DISTANCE_DIVISOR = 320f
+        private const val ART_BLOOM_START_SCALE = 0.94f
+        private const val ART_BLOOM_DURATION_MS = 260L
+        private const val REBOUND_DURATION_MS = 280L
         private const val SEEK_COALESCE_INTERVAL_MS = 150L
         private const val UPDATE_INTERVAL_MS = 150L
         private const val ART_CARD_CORNER_DP = 24f
-        private const val CONTROLS_CORNER_DP = 26f
+        private const val CONTROLS_CORNER_DP = 24f
         private const val UP_NEXT_CORNER_DP = 18f
-        private const val ART_MAX_HEIGHT_RATIO = 0.36f
+        private const val ART_MAX_HEIGHT_RATIO = 0.35f
         private const val BG_BLUR_RADIUS = 64f
-        private const val PILL_ELEVATION_DP = 4f
+        private const val PLAY_HOLDER_TINT_ALPHA = 128
     }
 
     private var isThirdPartyIntent = false
     private var currentAccentColor = 0
+    private var currentBackdrop: LiquidGlassBackdrop? = null
     private lateinit var nextTrackPlaceholder: Drawable
 
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(Dispatchers.Default)
     private var seekJob: Job? = null
     private var seekCount = 0
+    private var dragStartY = 0f
+    private var dragStartX = 0f
+    private var isPullingDismiss = false
 
     private val binding by viewBinding(ActivityTrackBinding::inflate)
 
@@ -108,9 +118,10 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         LiquidGlassBitmapHelper.applyNativeBlur(binding.activityTrackBgArt, BG_BLUR_RADIUS)
         setupArtCardFrame()
         setupButtons()
-        setupFlingListener()
+        setupViscousDismiss()
 
         binding.apply {
+            activityTrackControlsCard.viscousPressEnabled = false
             activityTrackToolbar.setNavigationOnClickListener { finish() }
             nextTrackHolder.setOnClickListener {
                 startActivity(Intent(applicationContext, QueueActivity::class.java))
@@ -124,7 +135,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
 
             setupTrackInfo(PlaybackService.currentMediaItem)
             setupNextTrackInfo(PlaybackService.nextMediaItem)
-            applyGlassTheme(currentAccentColor, null)
+            applyGlassTheme(null, currentAccentColor, hasArt = false)
             updatePlayerState()
         }
     }
@@ -144,7 +155,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackTitle.setTextColor(textColor)
         binding.activityTrackArtist.setTextColor(textColor)
         binding.activityTrackToolbar.navigationIcon?.applyColorFilter(textColor)
-        applyGlassTheme(currentAccentColor, null)
+        applyGlassTheme(currentBackdrop, currentAccentColor, hasArt = binding.activityTrackBgArt.drawable != null)
         updatePlayerState()
         updateTrackInfo()
     }
@@ -231,24 +242,54 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         activityTrackNext.applyColorFilter(textColor)
     }
 
-    private fun applyGlassTheme(accentColor: Int, blurredBackdrop: Bitmap?) {
-        currentAccentColor = accentColor
+    private fun applyGlassTheme(
+        readyBackdrop: LiquidGlassBackdrop?,
+        fallbackAccent: Int,
+        hasArt: Boolean
+    ) {
         val bgColor = getProperBackgroundColor()
+        val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, fallbackAccent)
+        currentBackdrop = backdrop
+        currentAccentColor = backdrop.accentColor
+
         val textColor = getProperTextColor()
+        val isDark = backdrop.isDark
 
-        if (blurredBackdrop != null) {
-            binding.activityTrackBgArt.setImageBitmap(blurredBackdrop)
+        if (hasArt) {
+            binding.activityTrackBgArt.setImageBitmap(backdrop.blurredBitmap)
+        } else {
+            binding.activityTrackBgArt.setImageDrawable(null)
         }
-        val hasArt = binding.activityTrackBgArt.drawable != null
         binding.activityTrackBgScrim.background =
-            LiquidGlassHelper.createAmbientScrimDrawable(bgColor, accentColor, hasArt)
+            LiquidGlassHelper.createAmbientScrimDrawable(bgColor, backdrop.accentColor, hasArt)
 
-        LiquidGlassHelper.applyGlassCard(binding.activityTrackControlsCard, bgColor, accentColor, CONTROLS_CORNER_DP)
-        LiquidGlassHelper.applyGlassCard(binding.nextTrackHolder, bgColor, accentColor, UP_NEXT_CORNER_DP)
-        LiquidGlassHelper.applyGlassAccentButton(binding.activityTrackPlayPauseHolder, bgColor, accentColor)
-        LiquidGlassHelper.applyGlassPill(binding.activityTrackSpeedClickArea, bgColor, accentColor, PILL_ELEVATION_DP)
-        LiquidGlassHelper.applyGlassPill(binding.activityTrackQueuePill, bgColor, accentColor, PILL_ELEVATION_DP)
-        LiquidGlassHelper.applyGlassPill(binding.activityTrackEqualizerPill, bgColor, accentColor, PILL_ELEVATION_DP)
+        binding.activityTrackControlsCard.configureGlass(
+            backdrop = backdrop,
+            accentColor = backdrop.accentColor,
+            isDark = isDark,
+            cornerRadiusDp = CONTROLS_CORNER_DP
+        )
+        binding.nextTrackHolder.configureGlass(
+            backdrop = backdrop,
+            accentColor = backdrop.accentColor,
+            isDark = isDark,
+            cornerRadiusDp = UP_NEXT_CORNER_DP
+        )
+        binding.activityTrackSpeedClickArea.configureGlass(
+            backdrop = backdrop,
+            accentColor = backdrop.accentColor,
+            isDark = isDark,
+            isPill = true
+        )
+        binding.activityTrackProgressbar.configureGlass(backdrop, backdrop.accentColor, isDark)
+        binding.activityTrackTransportCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
+        binding.activityTrackActionsCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
+
+        val playCircleBg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ColorUtils.setAlphaComponent(backdrop.accentColor, PLAY_HOLDER_TINT_ALPHA))
+        }
+        binding.activityTrackPlayPauseHolder.background = playCircleBg
 
         binding.activityTrackSpeed.setTextColor(textColor)
         binding.activityTrackSpeedIcon.applyColorFilter(textColor)
@@ -276,7 +317,7 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.nextTrackHolder.beVisible()
         val artist =
             if (track.artist.trim().isNotEmpty() && track.artist != MediaStore.UNKNOWN_STRING) {
-                " • ${track.artist}"
+                " · ${track.artist}"
             } else {
                 ""
             }
@@ -314,13 +355,12 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
                 resources.getCoverArtHeight(),
                 (realScreenSize.y * ART_MAX_HEIGHT_RATIO).toInt()
             )
-            val wantedWidth = wantedHeight
             val cornerPx = (ART_CARD_CORNER_DP * resources.displayMetrics.density).toInt()
 
             loadGlideResource(
                 model = coverArt,
                 options = RequestOptions().transform(CenterCrop(), RoundedCorners(cornerPx)),
-                size = Size(wantedWidth, wantedHeight),
+                size = Size(wantedHeight, wantedHeight),
                 onLoadFailed = {
                     val drawable = resources.getDrawable(R.drawable.ic_headset)
                     val placeholder = getResizedDrawable(drawable, wantedHeight)
@@ -330,21 +370,28 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
                         ensureActivityNotDestroyed {
                             binding.activityTrackImage.layoutParams.height = wantedHeight
                             binding.activityTrackImage.setImageDrawable(placeholder)
-                            binding.activityTrackBgArt.setImageDrawable(null)
-                            applyGlassTheme(fallbackAccent, null)
+                            applyGlassTheme(null, fallbackAccent, hasArt = false)
                         }
                     }
                 },
                 onResourceReady = { drawable ->
                     val bitmap = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
-                    val accent = LiquidGlassBitmapHelper.extractAccentColor(bitmap, fallbackAccent)
-                    val blurred = bitmap?.let { LiquidGlassBitmapHelper.createBlurredBackdrop(it) }
+                    val bgColor = getProperBackgroundColor()
+                    val backdrop = LiquidGlassBackdrop.fromArtwork(bitmap, bgColor, fallbackAccent)
 
                     runOnUiThread {
                         ensureActivityNotDestroyed {
                             binding.activityTrackImage.layoutParams.height = wantedHeight
                             binding.activityTrackImage.setImageDrawable(drawable)
-                            applyGlassTheme(accent, blurred)
+                            binding.activityTrackArtCard.scaleX = ART_BLOOM_START_SCALE
+                            binding.activityTrackArtCard.scaleY = ART_BLOOM_START_SCALE
+                            binding.activityTrackArtCard.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(ART_BLOOM_DURATION_MS)
+                                .setInterpolator(DecelerateInterpolator())
+                                .start()
+                            applyGlassTheme(backdrop, fallbackAccent, hasArt = bitmap != null)
                         }
                     }
                 }
@@ -353,27 +400,52 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun setupFlingListener() {
-        val flingListener = object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                if (e1 != null) {
-                    if (velocityY > 0 && velocityY > velocityX && e2.y - e1.y > SWIPE_DOWN_THRESHOLD) {
-                        finish()
-                        overridePendingTransition(0, org.fossify.commons.R.anim.slide_down)
+    private fun setupViscousDismiss() {
+        val thresholdPx = DISMISS_THRESHOLD_DP * resources.displayMetrics.density
+        val divisorPx = DISMISS_DISTANCE_DIVISOR * resources.displayMetrics.density
+        val interpolator = DecelerateInterpolator()
+
+        binding.activityTrackHolder.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartY = event.rawY
+                    dragStartX = event.rawX
+                    isPullingDismiss = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = event.rawY - dragStartY
+                    val dx = kotlin.math.abs(event.rawX - dragStartX)
+                    if (dy > 0f && (isPullingDismiss || dy > dx * 2f)) {
+                        isPullingDismiss = true
+                        val viscousOffset = dy * VISCOUS_PULL_FACTOR
+                        val progress = (viscousOffset / divisorPx).coerceIn(0f, 1f)
+                        val scale = 1f - progress * DISMISS_SCALE_DELTA
+                        binding.activityTrackScrollview.translationY = viscousOffset
+                        binding.activityTrackScrollview.scaleX = scale
+                        binding.activityTrackScrollview.scaleY = scale
+                        binding.activityTrackScrollview.alpha = 1f - progress * DISMISS_SCALE_DELTA
                     }
                 }
-                return super.onFling(e1, e2, velocityX, velocityY)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (isPullingDismiss) {
+                        val currentPull = binding.activityTrackScrollview.translationY
+                        isPullingDismiss = false
+                        if (currentPull >= thresholdPx && event.actionMasked == MotionEvent.ACTION_UP) {
+                            finish()
+                            overridePendingTransition(0, org.fossify.commons.R.anim.slide_down)
+                        } else {
+                            binding.activityTrackScrollview.animate()
+                                .translationY(0f)
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .alpha(1f)
+                                .setDuration(REBOUND_DURATION_MS)
+                                .setInterpolator(interpolator)
+                                .start()
+                        }
+                    }
+                }
             }
-        }
-
-        val gestureDetector = GestureDetectorCompat(this, flingListener)
-        binding.activityTrackHolder.setOnTouchListener { _, event ->
-            gestureDetector.onTouchEvent(event)
             true
         }
     }
@@ -441,19 +513,17 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackSpeedIcon.applyColorFilter(getProperTextColor())
         updatePlaybackSpeed(config.playbackSpeed)
 
-        binding.activityTrackProgressbar.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    val formattedProgress = progress.getFormattedDuration()
-                    binding.activityTrackProgressCurrent.text = formattedProgress
-                }
+        binding.activityTrackProgressbar.listener = object : LiquidSeekBar.OnSeekChangeListener {
+            override fun onProgressChanged(seekBar: LiquidSeekBar, progress: Int, fromUser: Boolean) {
+                binding.activityTrackProgressCurrent.text = progress.getFormattedDuration()
+            }
 
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStartTrackingTouch(seekBar: LiquidSeekBar) {}
 
-                override fun onStopTrackingTouch(seekBar: SeekBar) = withPlayer {
-                    seekTo(seekBar.progress * 1000L)
-                }
-            })
+            override fun onStopTrackingTouch(seekBar: LiquidSeekBar) = withPlayer {
+                seekTo(seekBar.progress * 1000L)
+            }
+        }
     }
 
     private fun showPlaybackSpeedPicker() {

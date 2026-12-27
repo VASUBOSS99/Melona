@@ -184,18 +184,23 @@ class TracksAdapter(
         ItemTrackBinding.bind(view).apply {
             val isSelected = selectedKeys.contains(track.hashCode())
             trackFrame.isSelected = isSelected
-            trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
-                context = context,
-                baseBackgroundColor = context.getProperBackgroundColor(),
-                accentColor = properPrimaryColor,
-                isSelected = isSelected
-            )
-            trackFrame.clipToOutline = true
+            if (isSelected) {
+                trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
+                    context = context,
+                    baseBackgroundColor = context.getProperBackgroundColor(),
+                    accentColor = properPrimaryColor,
+                    isSelected = true
+                )
+                trackFrame.clipToOutline = true
+            } else {
+                trackFrame.background = null
+                trackFrame.clipToOutline = false
+            }
             trackTitle.text = if (textToHighlight.isEmpty()) track.title else track.title.highlightTextPart(textToHighlight, properPrimaryColor)
             trackInfo.text = if (textToHighlight.isEmpty()) {
-                "${track.artist} • ${track.album}"
+                "${track.artist} · ${track.album}"
             } else {
-                ("${track.artist} • ${track.album}").highlightTextPart(textToHighlight, properPrimaryColor)
+                ("${track.artist} · ${track.album}").highlightTextPart(textToHighlight, properPrimaryColor)
             }
             trackDragHandle.beVisibleIf(isPlaylistContent() && selectedKeys.isNotEmpty())
             trackDragHandle.applyColorFilter(textColor)
