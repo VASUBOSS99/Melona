@@ -6,6 +6,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <ImageView
+        android:id="@+id/main_ambient_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.45"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/main_ambient_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <org.fossify.commons.views.MySearchMenu
         android:id="@+id/main_menu"
         android:layout_width="match_parent"
@@ -51,23 +64,38 @@
                 layout="@layout/view_current_track_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:layout_constraintBottom_toTopOf="@+id/main_tabs_holder" />
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="8dp"
+                app:layout_constraintBottom_toTopOf="@+id/main_tabs_container" />
 
-            <com.google.android.material.tabs.TabLayout
-                android:id="@+id/main_tabs_holder"
+            <FrameLayout
+                android:id="@+id/main_tabs_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:tabIndicator="@null"
-                app:tabMinWidth="150dp"
-                app:tabRippleColor="@null" />
+                app:layout_constraintBottom_toBottomOf="parent">
+
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/main_tabs_holder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="12dp"
+                    android:layout_marginBottom="8dp"
+                    app:tabIndicator="@null"
+                    app:tabMinWidth="150dp"
+                    app:tabRippleColor="@null" />
+
+            </FrameLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/sleep_timer_holder"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/default_background_color"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="8dp"
                 android:clickable="true"
+                android:focusable="true"
                 android:visibility="gone"
                 app:layout_constraintBottom_toTopOf="@+id/current_track_bar"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -78,6 +106,7 @@
                     android:layout_width="0dp"
                     android:layout_height="1px"
                     android:background="@color/divider_grey"
+                    android:visibility="gone"
                     app:layout_constraintBottom_toTopOf="@+id/sleep_timer_stop"
                     app:layout_constraintEnd_toEndOf="@+id/sleep_timer_stop"
                     app:layout_constraintStart_toStartOf="@+id/sleep_timer_label" />
@@ -87,6 +116,7 @@
                     android:layout_width="1px"
                     android:layout_height="0dp"
                     android:background="@color/divider_grey"
+                    android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="@+id/sleep_timer_stop"
                     app:layout_constraintStart_toStartOf="@+id/sleep_timer_label"
                     app:layout_constraintTop_toTopOf="@+id/sleep_timer_stop" />
@@ -122,6 +152,7 @@
                     android:layout_marginStart="@dimen/tiny_margin"
                     android:layout_marginEnd="@dimen/tiny_margin"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@null"
                     android:padding="@dimen/medium_margin"
                     android:src="@drawable/ic_cross_vector"
                     app:layout_constraintBottom_toBottomOf="parent"

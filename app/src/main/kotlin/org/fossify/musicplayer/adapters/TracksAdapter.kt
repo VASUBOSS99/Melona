@@ -23,6 +23,7 @@ import org.fossify.musicplayer.extensions.audioHelper
 import org.fossify.musicplayer.extensions.config
 import org.fossify.musicplayer.extensions.getTrackCoverArt
 import org.fossify.musicplayer.helpers.ALL_TRACKS_PLAYLIST_ID
+import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.PLAYER_SORT_BY_CUSTOM
 import org.fossify.musicplayer.inlines.indexOfFirstOrNull
 import org.fossify.musicplayer.models.Events
@@ -181,8 +182,15 @@ class TracksAdapter(
     @SuppressLint("ClickableViewAccessibility")
     private fun setupView(view: View, track: Track, holder: ViewHolder) {
         ItemTrackBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            trackFrame.isSelected = selectedKeys.contains(track.hashCode())
+            val isSelected = selectedKeys.contains(track.hashCode())
+            trackFrame.isSelected = isSelected
+            trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected
+            )
+            trackFrame.clipToOutline = true
             trackTitle.text = if (textToHighlight.isEmpty()) track.title else track.title.highlightTextPart(textToHighlight, properPrimaryColor)
             trackInfo.text = if (textToHighlight.isEmpty()) {
                 "${track.artist} • ${track.album}"

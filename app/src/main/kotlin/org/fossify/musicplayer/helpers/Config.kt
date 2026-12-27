@@ -118,6 +118,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(SHOW_TABS, ALL_TABS_MASK)
         set(showTabs) = prefs.edit().putInt(SHOW_TABS, showTabs).apply()
 
+    var showRecommendations: Boolean
+        get() = prefs.getBoolean(SHOW_RECOMMENDATIONS, true)
+        set(showRecommendations) = prefs.edit().putBoolean(SHOW_RECOMMENDATIONS, showRecommendations).apply()
+
+    var recommendationsExpanded: Boolean
+        get() = prefs.getBoolean(RECOMMENDATIONS_EXPANDED, true)
+        set(expanded) = prefs.edit().putBoolean(RECOMMENDATIONS_EXPANDED, expanded).apply()
+
     var excludedFolders: MutableSet<String>
         get() = prefs.getStringSet(EXCLUDED_FOLDERS, HashSet())!!
         set(excludedFolders) = prefs.edit().remove(EXCLUDED_FOLDERS).putStringSet(EXCLUDED_FOLDERS, excludedFolders).apply()

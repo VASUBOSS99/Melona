@@ -6,8 +6,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import org.fossify.commons.extensions.toast
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.musicplayer.extensions.config
 import org.fossify.musicplayer.extensions.getPlaybackSetting
+import org.fossify.musicplayer.helpers.PlaybackHistoryHelper
 import org.fossify.musicplayer.helpers.PlaybackSetting
 import org.fossify.musicplayer.playback.PlaybackService
 
@@ -33,6 +35,11 @@ internal fun PlaybackService.getPlayerListener() = object : Player.Listener {
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        mediaItem?.mediaId?.toLongOrNull()?.let { trackId ->
+            ensureBackgroundThread {
+                PlaybackHistoryHelper.recordPlay(this@getPlayerListener, trackId)
+            }
+        }
         // customize repeat mode behaviour as the default behaviour doesn't align with our requirements.
         withPlayer {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {

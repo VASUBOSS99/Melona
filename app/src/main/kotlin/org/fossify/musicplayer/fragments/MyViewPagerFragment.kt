@@ -21,6 +21,8 @@ abstract class MyViewPagerFragment(context: Context, attributeSet: AttributeSet)
 
     abstract fun setupColors(textColor: Int, adjustedPrimaryColor: Int)
 
+    open fun setupGlassAccent(accentColor: Int) {}
+
     fun prepareAndPlay(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0, startActivity: Boolean = true) {
         (context as SimpleControllerActivity).prepareAndPlay(tracks, startIndex, startPositionMs, startActivity)
     }

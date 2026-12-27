@@ -65,6 +65,8 @@ const val TRACKS_REMOVED_FROM_ALL_TRACKS_PLAYLIST = "tracks_removed_from_all_tra
 const val LAST_EXPORT_PATH = "last_export_path"
 const val EXCLUDED_FOLDERS = "excluded_folders"
 const val SORT_PLAYLIST_PREFIX = "sort_playlist_"
+const val SHOW_RECOMMENDATIONS = "show_recommendations"
+const val RECOMMENDATIONS_EXPANDED = "recommendations_expanded"
 
 const val SEEK_INTERVAL_MS = 10000L
 const val SEEK_INTERVAL_S = 10
@@ -89,11 +91,11 @@ const val ALL_TABS_MASK = TAB_PLAYLISTS or TAB_FOLDERS or TAB_ARTISTS or TAB_ALB
 
 val tabsList: ArrayList<Int>
     get() = arrayListOf(
+        TAB_TRACKS,
+        TAB_ALBUMS,
+        TAB_ARTISTS,
         TAB_PLAYLISTS,
         TAB_FOLDERS,
-        TAB_ARTISTS,
-        TAB_ALBUMS,
-        TAB_TRACKS,
         TAB_GENRES
     )
 

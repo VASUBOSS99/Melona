@@ -2,13 +2,16 @@ package org.fossify.musicplayer.activities
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import android.util.Size
 import android.widget.Toast
+import androidx.media3.common.MediaItem
 import androidx.viewpager.widget.ViewPager
+import com.bumptech.glide.request.RequestOptions
 import me.grantland.widget.AutofitHelper
 import org.fossify.musicplayer.BuildConfig
 import org.fossify.commons.databinding.BottomTablayoutItemBinding
@@ -26,21 +29,30 @@ import org.fossify.musicplayer.dialogs.NewPlaylistDialog
 import org.fossify.musicplayer.dialogs.SelectPlaylistDialog
 import org.fossify.musicplayer.dialogs.SleepTimerCustomDialog
 import org.fossify.musicplayer.extensions.*
+import org.fossify.musicplayer.fragments.TracksFragment
 import org.fossify.musicplayer.helpers.*
 import org.fossify.musicplayer.helpers.M3uImporter.ImportResult
 import org.fossify.musicplayer.models.Events
 import org.fossify.musicplayer.playback.CustomCommands
+import org.fossify.musicplayer.playback.PlaybackService
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.io.FileOutputStream
 
 class MainActivity : SimpleMusicActivity() {
+    companion object {
+        private const val SLEEP_CARD_CORNER_DP = 16f
+        private const val AMBIENT_BLUR_RADIUS = 45f
+        private const val AMBIENT_SAMPLE_SIZE = 128
+    }
+
     private val PICK_IMPORT_SOURCE_INTENT = 1
 
     private var bus: EventBus? = null
     private var storedShowTabs = 0
     private var storedExcludedFolders = 0
+    private var storedShowRecommendations = true
 
     override var isSearchBarEnabled = true
 
@@ -54,7 +66,7 @@ class MainActivity : SimpleMusicActivity() {
         refreshMenuItems()
         setupEdgeToEdge(
             padBottomImeAndSystem = buildList {
-                add(binding.mainTabsHolder)
+                add(binding.mainTabsContainer)
                 if (getVisibleTabs().size == 1) {
                     add(binding.currentTrackBar.root)
                 }
@@ -63,6 +75,7 @@ class MainActivity : SimpleMusicActivity() {
         storeStateVariables()
         setupTabs()
         setupCurrentTrackBar(binding.currentTrackBar.root)
+        LiquidGlassBitmapHelper.applyNativeBlur(binding.mainAmbientArt, AMBIENT_BLUR_RADIUS)
 
         handlePermission(getPermissionToRequest()) {
             if (it) {
@@ -92,7 +105,12 @@ class MainActivity : SimpleMusicActivity() {
         setupTabColors()
         val properTextColor = getProperTextColor()
         val properPrimaryColor = getProperPrimaryColor()
-        binding.sleepTimerHolder.background = ColorDrawable(getProperBackgroundColor())
+        LiquidGlassHelper.applyGlassCard(
+            binding.sleepTimerHolder,
+            getProperBackgroundColor(),
+            properPrimaryColor,
+            SLEEP_CARD_CORNER_DP
+        )
         binding.sleepTimerStop.applyColorFilter(properTextColor)
         binding.loadingProgressBar.setIndicatorColor(properPrimaryColor)
         binding.loadingProgressBar.trackColor = properPrimaryColor.adjustAlpha(LOWER_ALPHA)
@@ -104,6 +122,13 @@ class MainActivity : SimpleMusicActivity() {
         if (storedExcludedFolders != config.excludedFolders.hashCode()) {
             refreshAllFragments()
         }
+
+        if (storedShowRecommendations != config.showRecommendations) {
+            storedShowRecommendations = config.showRecommendations
+            (getAdapter()?.getTracksFragment() as? TracksFragment)?.refreshRecommendationsOnly(this)
+        }
+
+        updateAmbientLiquidGlass()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -185,6 +210,7 @@ class MainActivity : SimpleMusicActivity() {
         config.apply {
             storedShowTabs = showTabs
             storedExcludedFolders = config.excludedFolders.hashCode()
+            storedShowRecommendations = showRecommendations
         }
     }
 
@@ -272,7 +298,7 @@ class MainActivity : SimpleMusicActivity() {
             }
         )
 
-        binding.mainTabsHolder.beGoneIf(binding.mainTabsHolder.tabCount == 1)
+        binding.mainTabsContainer.beGoneIf(binding.mainTabsHolder.tabCount == 1)
     }
 
     private fun setupTabColors() {
@@ -284,11 +310,12 @@ class MainActivity : SimpleMusicActivity() {
             updateBottomTabItemColors(inactiveView, false)
         }
 
-        val bottomBarColor = getBottomNavigationBackgroundColor()
-        binding.mainTabsHolder.setBackgroundColor(bottomBarColor)
+        val accent = if (currentAccentColor != 0) currentAccentColor else getProperPrimaryColor()
+        LiquidGlassHelper.applyGlassPill(binding.mainTabsHolder, getProperBackgroundColor(), accent)
     }
 
-    private fun getInactiveTabIndexes(activeIndex: Int) = (0 until tabsList.size).filter { it != activeIndex }
+    private fun getInactiveTabIndexes(activeIndex: Int) =
+        (0 until binding.mainTabsHolder.tabCount).filter { it != activeIndex }
 
     private fun getTabIcon(position: Int): Drawable {
         val drawableId = when (position) {
@@ -568,4 +595,73 @@ class MainActivity : SimpleMusicActivity() {
             }
         }
     }
+
+    override fun onPlayerPrepared(success: Boolean) {
+        super.onPlayerPrepared(success)
+        updateAmbientLiquidGlass()
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        super.onMediaItemTransition(mediaItem, reason)
+        updateAmbientLiquidGlass(mediaItem)
+        (getAdapter()?.getTracksFragment() as? TracksFragment)?.refreshRecommendationsOnly(this)
+    }
+
+    private fun updateAmbientLiquidGlass(mediaItem: MediaItem? = PlaybackService.currentMediaItem) {
+        val track = mediaItem?.toTrack()
+        val fallbackAccent = getProperPrimaryColor()
+        if (track == null) {
+            applyAmbientTheme(fallbackAccent, null)
+            return
+        }
+
+        getTrackCoverArt(track) { coverArt ->
+            if (coverArt == null) {
+                runOnUiThread { applyAmbientTheme(fallbackAccent, null) }
+                return@getTrackCoverArt
+            }
+
+            loadGlideResource(
+                model = coverArt,
+                options = RequestOptions().centerCrop(),
+                size = Size(AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE),
+                onLoadFailed = {
+                    runOnUiThread { applyAmbientTheme(fallbackAccent, null) }
+                },
+                onResourceReady = { drawable ->
+                    val bitmap = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
+                    val accent = LiquidGlassBitmapHelper.extractAccentColor(bitmap, fallbackAccent)
+                    val blurred = bitmap?.let { LiquidGlassBitmapHelper.createBlurredBackdrop(it) }
+                    runOnUiThread {
+                        ensureActivityNotDestroyed {
+                            applyAmbientTheme(accent, blurred)
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    private fun applyAmbientTheme(accentColor: Int, blurredBitmap: Bitmap?) {
+        currentAccentColor = accentColor
+        val bgColor = getProperBackgroundColor()
+        if (blurredBitmap != null) {
+            binding.mainAmbientArt.setImageBitmap(blurredBitmap)
+        } else {
+            binding.mainAmbientArt.setImageDrawable(null)
+        }
+        binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
+            baseBackgroundColor = bgColor,
+            accentColor = accentColor,
+            hasArtwork = blurredBitmap != null
+        )
+
+        binding.currentTrackBar.root.updateColors(accentColor)
+        setupTabColors()
+        LiquidGlassHelper.applyGlassCard(binding.sleepTimerHolder, bgColor, accentColor, SLEEP_CARD_CORNER_DP)
+        getAllFragments().forEach {
+            it.setupGlassAccent(accentColor)
+        }
+    }
 }
+

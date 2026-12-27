@@ -2,6 +2,7 @@ package org.fossify.musicplayer.fragments
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
 import android.util.AttributeSet
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.PermissionRequiredDialog
@@ -9,6 +10,7 @@ import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.activities.SimpleActivity
+import org.fossify.musicplayer.adapters.RecommendedTracksAdapter
 import org.fossify.musicplayer.adapters.TracksAdapter
 import org.fossify.musicplayer.databinding.FragmentTracksBinding
 import org.fossify.musicplayer.dialogs.ChangeSortingDialog
@@ -16,69 +18,194 @@ import org.fossify.musicplayer.extensions.audioHelper
 import org.fossify.musicplayer.extensions.config
 import org.fossify.musicplayer.extensions.mediaScanner
 import org.fossify.musicplayer.extensions.viewBinding
+import org.fossify.musicplayer.helpers.LiquidGlassHelper
+import org.fossify.musicplayer.helpers.RecommendationHelper
+import org.fossify.musicplayer.helpers.RecommendedTrack
 import org.fossify.musicplayer.helpers.TAB_TRACKS
 import org.fossify.musicplayer.models.Track
 import org.fossify.musicplayer.models.sortSafely
+import org.fossify.musicplayer.playback.PlaybackService
+import kotlin.random.Random
 
 // Artists -> Albums -> Tracks
 class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment(context, attributeSet) {
+    companion object {
+        private const val COLLAPSED_CHEVRON_ROTATION = 180f
+        private const val EXPANDED_CHEVRON_ROTATION = 0f
+        private const val SUMMARY_CORNER_DP = 20f
+    }
+
     private var tracks = ArrayList<Track>()
+    private var recommendedItems = ArrayList<RecommendedTrack>()
+    private var recommendationsAdapter: RecommendedTracksAdapter? = null
+    private var shuffleSeed = 0
+    private var isSearchActive = false
+    private var currentGlassAccent = context.getProperPrimaryColor()
     private val binding by viewBinding(FragmentTracksBinding::bind)
 
     override fun setupFragment(activity: BaseSimpleActivity) {
+        binding.tracksPlayAllBtn.setOnClickListener {
+            if (tracks.isNotEmpty()) playTracksAt(activity, tracks, 0)
+        }
+        binding.tracksShuffleAllBtn.setOnClickListener {
+            if (tracks.isNotEmpty()) {
+                context.config.isShuffleEnabled = true
+                playTracksAt(activity, tracks, Random.nextInt(tracks.size))
+            }
+        }
+        binding.tracksRecommendationsRefresh.setOnClickListener {
+            shuffleSeed++
+            refreshRecommendationsOnly(activity)
+        }
+        binding.tracksRecommendationsToggle.setOnClickListener {
+            val expanded = !context.config.recommendationsExpanded
+            context.config.recommendationsExpanded = expanded
+            binding.tracksRecommendationsList.beVisibleIf(expanded)
+            binding.tracksRecommendationsToggle.rotation =
+                if (expanded) EXPANDED_CHEVRON_ROTATION else COLLAPSED_CHEVRON_ROTATION
+        }
+
         ensureBackgroundThread {
             tracks = context.audioHelper.getAllTracks()
-
             val excludedFolders = context.config.excludedFolders
             tracks = tracks.filter {
                 !excludedFolders.contains(it.path.getParentPath())
             }.toMutableList() as ArrayList<Track>
 
-            activity.runOnUiThread {
-                val scanning = activity.mediaScanner.isScanning()
-                binding.tracksPlaceholder.text = if (scanning) {
-                    context.getString(R.string.loading_files)
-                } else {
-                    context.getString(org.fossify.commons.R.string.no_items_found)
-                }
-                binding.tracksPlaceholder.beVisibleIf(tracks.isEmpty())
-                val adapter = binding.tracksList.adapter
-                if (adapter == null) {
-                    TracksAdapter(activity = activity, recyclerView = binding.tracksList, sourceType = TracksAdapter.TYPE_TRACKS, items = tracks) {
-                        activity.hideKeyboard()
-                        activity.handleNotificationPermission { granted ->
-                            if (granted) {
-                                val startIndex = tracks.indexOf(it as Track)
-                                prepareAndPlay(tracks, startIndex)
-                            } else {
-                                if (context is Activity) {
-                                    PermissionRequiredDialog(
-                                        activity,
-                                        org.fossify.commons.R.string.allow_notifications_music_player,
-                                        { activity.openNotificationSettings() }
-                                    )
-                                }
-                            }
-                        }
-                    }.apply {
-                        binding.tracksList.adapter = this
-                    }
+            val currentTrackId = PlaybackService.currentMediaItem?.mediaId?.toLongOrNull()
+            val recommendations = if (context.config.showRecommendations && tracks.isNotEmpty()) {
+                RecommendationHelper.buildRecommendations(
+                    context = context,
+                    allTracks = tracks,
+                    currentMediaStoreId = currentTrackId,
+                    shuffleSeed = shuffleSeed
+                )
+            } else {
+                emptyList()
+            }
 
-                    if (context.areSystemAnimationsEnabled) {
-                        binding.tracksList.scheduleLayoutAnimation()
-                    }
-                } else {
-                    (adapter as TracksAdapter).updateItems(tracks)
+            activity.runOnUiThread {
+                bindTracksUi(activity, recommendations)
+            }
+        }
+    }
+
+    private fun bindTracksUi(activity: BaseSimpleActivity, recommendations: List<RecommendedTrack>) {
+        val scanning = activity.mediaScanner.isScanning()
+        binding.tracksPlaceholder.text = if (scanning) {
+            context.getString(R.string.loading_files)
+        } else {
+            context.getString(org.fossify.commons.R.string.no_items_found)
+        }
+        binding.tracksPlaceholder.beVisibleIf(tracks.isEmpty())
+
+        val shouldShowSummary = tracks.isNotEmpty() && !isSearchActive
+        binding.tracksSummaryCard.beVisibleIf(shouldShowSummary)
+        if (shouldShowSummary) {
+            val trackCount = tracks.size
+            val albumCount = tracks.map { it.albumId }.distinct().size
+            val tracksLabel = context.resources.getQuantityString(R.plurals.tracks_plural, trackCount, trackCount)
+            val albumsLabel = context.resources.getQuantityString(R.plurals.albums_plural, albumCount, albumCount)
+            binding.tracksSummarySubtitle.text = "$tracksLabel • $albumsLabel"
+        }
+
+        val adapter = binding.tracksList.adapter
+        if (adapter == null) {
+            TracksAdapter(
+                activity = activity,
+                recyclerView = binding.tracksList,
+                sourceType = TracksAdapter.TYPE_TRACKS,
+                items = tracks
+            ) {
+                playTracksAt(activity, tracks, tracks.indexOf(it as Track).coerceAtLeast(0))
+            }.apply {
+                binding.tracksList.adapter = this
+            }
+
+            if (context.areSystemAnimationsEnabled) {
+                binding.tracksList.scheduleLayoutAnimation()
+            }
+        } else {
+            (adapter as TracksAdapter).updateItems(tracks)
+        }
+
+        recommendedItems.clear()
+        recommendedItems.addAll(recommendations)
+        if (recommendationsAdapter == null) {
+            recommendationsAdapter = RecommendedTracksAdapter(activity, recommendedItems) { index ->
+                val recTracks = recommendedItems.map { it.track }
+                if (index in recTracks.indices) {
+                    playTracksAt(activity, recTracks, index)
                 }
+            }
+            binding.tracksRecommendationsList.adapter = recommendationsAdapter
+        } else {
+            recommendationsAdapter?.notifyDataSetChanged()
+        }
+
+        val shouldShowRecs = context.config.showRecommendations &&
+            tracks.isNotEmpty() &&
+            recommendedItems.isNotEmpty() &&
+            !isSearchActive
+        binding.tracksRecommendationsCard.beVisibleIf(shouldShowRecs)
+        val expanded = context.config.recommendationsExpanded
+        binding.tracksRecommendationsList.beVisibleIf(expanded)
+        binding.tracksRecommendationsToggle.rotation =
+            if (expanded) EXPANDED_CHEVRON_ROTATION else COLLAPSED_CHEVRON_ROTATION
+
+        setupGlassAccent(currentGlassAccent)
+    }
+
+    fun refreshRecommendationsOnly(activity: BaseSimpleActivity) {
+        if (!context.config.showRecommendations || tracks.isEmpty()) {
+            binding.tracksRecommendationsCard.beGone()
+            return
+        }
+
+        ensureBackgroundThread {
+            val currentTrackId = PlaybackService.currentMediaItem?.mediaId?.toLongOrNull()
+            val recommendations = RecommendationHelper.buildRecommendations(
+                context = context,
+                allTracks = tracks,
+                currentMediaStoreId = currentTrackId,
+                shuffleSeed = shuffleSeed
+            )
+            activity.runOnUiThread {
+                recommendedItems.clear()
+                recommendedItems.addAll(recommendations)
+                recommendationsAdapter?.notifyDataSetChanged()
+                binding.tracksRecommendationsCard.beVisibleIf(recommendedItems.isNotEmpty() && !isSearchActive)
+            }
+        }
+    }
+
+    private fun playTracksAt(activity: BaseSimpleActivity, list: List<Track>, startIndex: Int) {
+        activity.hideKeyboard()
+        activity.handleNotificationPermission { granted ->
+            if (granted) {
+                prepareAndPlay(list, startIndex)
+            } else if (context is Activity) {
+                PermissionRequiredDialog(
+                    activity,
+                    org.fossify.commons.R.string.allow_notifications_music_player,
+                    { activity.openNotificationSettings() }
+                )
             }
         }
     }
 
     override fun finishActMode() {
-        getAdapter()?.finishActMode()
+        (binding.tracksList.adapter as? TracksAdapter)?.finishActMode()
     }
 
     override fun onSearchQueryChanged(text: String) {
+        isSearchActive = text.isNotEmpty()
+        binding.tracksSummaryCard.beVisibleIf(tracks.isNotEmpty() && !isSearchActive)
+        binding.tracksRecommendationsCard.beVisibleIf(
+            context.config.showRecommendations && tracks.isNotEmpty() &&
+                recommendedItems.isNotEmpty() && !isSearchActive
+        )
+
         val normalizedText = text.normalizeString()
         val filtered = ArrayList(
             tracks.filter { track ->
@@ -88,28 +215,60 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
                     artistAlbum.contains(normalizedText, ignoreCase = true)
             }
         )
-        getAdapter()?.updateItems(filtered, text)
+        (binding.tracksList.adapter as? TracksAdapter)?.updateItems(filtered, text)
         binding.tracksPlaceholder.beVisibleIf(filtered.isEmpty())
     }
 
     override fun onSearchClosed() {
-        getAdapter()?.updateItems(tracks)
+        isSearchActive = false
+        binding.tracksSummaryCard.beVisibleIf(tracks.isNotEmpty())
+        binding.tracksRecommendationsCard.beVisibleIf(
+            context.config.showRecommendations && tracks.isNotEmpty() && recommendedItems.isNotEmpty()
+        )
+        (binding.tracksList.adapter as? TracksAdapter)?.updateItems(tracks)
         binding.tracksPlaceholder.beGoneIf(tracks.isNotEmpty())
     }
 
     override fun onSortOpen(activity: SimpleActivity) {
         ChangeSortingDialog(activity, TAB_TRACKS) {
-            val adapter = getAdapter() ?: return@ChangeSortingDialog
+            val adapter = binding.tracksList.adapter as? TracksAdapter ?: return@ChangeSortingDialog
             tracks.sortSafely(activity.config.trackSorting)
             adapter.updateItems(tracks, forceUpdate = true)
         }
     }
 
     override fun setupColors(textColor: Int, adjustedPrimaryColor: Int) {
+        if (currentGlassAccent == 0) {
+            currentGlassAccent = adjustedPrimaryColor
+        }
         binding.tracksPlaceholder.setTextColor(textColor)
         binding.tracksFastscroller.updateColors(adjustedPrimaryColor)
-        getAdapter()?.updateColors(textColor)
+        (binding.tracksList.adapter as? TracksAdapter)?.updateColors(textColor)
+        setupGlassAccent(currentGlassAccent)
     }
 
-    private fun getAdapter() = binding.tracksList.adapter as? TracksAdapter
+    override fun setupGlassAccent(accentColor: Int) {
+        currentGlassAccent = accentColor
+        val bgColor = context.getProperBackgroundColor()
+        val textColor = context.getProperTextColor()
+        val accent = if (currentGlassAccent != 0) currentGlassAccent else context.getProperPrimaryColor()
+
+        LiquidGlassHelper.applyGlassCard(binding.tracksSummaryCard, bgColor, accent, SUMMARY_CORNER_DP)
+        LiquidGlassHelper.applyGlassPill(binding.tracksPlayAllBtn, bgColor, accent)
+        LiquidGlassHelper.applyGlassAccentButton(binding.tracksShuffleAllBtn, bgColor, accent)
+
+        binding.tracksSummaryTitle.setTextColor(textColor)
+        binding.tracksSummarySubtitle.setTextColor(textColor)
+        binding.tracksPlayAllLabel.setTextColor(textColor)
+        binding.tracksPlayAllIcon.applyColorFilter(textColor)
+        binding.tracksShuffleAllLabel.setTextColor(Color.WHITE)
+        binding.tracksShuffleAllIcon.applyColorFilter(Color.WHITE)
+
+        LiquidGlassHelper.applyGlassCard(binding.tracksRecommendationsCard, bgColor, accent, SUMMARY_CORNER_DP)
+        binding.tracksRecommendationsTitle.setTextColor(textColor)
+        binding.tracksRecommendationsRefresh.applyColorFilter(textColor)
+        binding.tracksRecommendationsToggle.applyColorFilter(textColor)
+
+        recommendationsAdapter?.updateTheme(textColor, accent, bgColor)
+    }
 }

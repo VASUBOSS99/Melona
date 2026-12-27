@@ -43,6 +43,7 @@ class SettingsActivity : SimpleControllerActivity() {
         setupManageExcludedFolders()
         setupManageShownTabs()
         setupSwapPrevNext()
+        setupShowRecommendations()
         setupReplaceTitle()
         updateTextColors(binding.settingsNestedScrollview)
 
@@ -89,6 +90,14 @@ class SettingsActivity : SimpleControllerActivity() {
         settingsSwapPrevNextHolder.setOnClickListener {
             settingsSwapPrevNext.toggle()
             config.swapPrevNext = settingsSwapPrevNext.isChecked
+        }
+    }
+
+    private fun setupShowRecommendations() = binding.apply {
+        settingsShowRecommendations.isChecked = config.showRecommendations
+        settingsShowRecommendationsHolder.setOnClickListener {
+            settingsShowRecommendations.toggle()
+            config.showRecommendations = settingsShowRecommendations.isChecked
         }
     }
 
