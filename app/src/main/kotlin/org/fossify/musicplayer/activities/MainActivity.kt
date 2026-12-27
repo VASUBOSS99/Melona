@@ -7,7 +7,6 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Size
-import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
@@ -23,7 +22,6 @@ import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
-import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.Release
 import org.fossify.musicplayer.R
@@ -31,7 +29,6 @@ import org.fossify.musicplayer.adapters.ViewPagerAdapter
 import org.fossify.musicplayer.databinding.ActivityMainBinding
 import org.fossify.musicplayer.dialogs.NewPlaylistDialog
 import org.fossify.musicplayer.dialogs.SelectPlaylistDialog
-import org.fossify.musicplayer.dialogs.SleepTimerCustomDialog
 import org.fossify.musicplayer.extensions.*
 import org.fossify.musicplayer.fragments.TracksFragment
 import org.fossify.musicplayer.helpers.*
@@ -65,6 +62,29 @@ class MainActivity : SimpleMusicActivity() {
     private var storedShowRecommendations = true
 
     override var isSearchBarEnabled = false
+
+    private var pendingSaveSourceUri: Uri? = null
+    private val saveDownloadedAudioLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("audio/*")
+    ) { targetUri ->
+        val source = pendingSaveSourceUri
+        pendingSaveSourceUri = null
+        if (targetUri != null && source != null) {
+            ensureBackgroundThread {
+                MainActivityActions.handleSaveDownloadResult(this, source, targetUri, currentGlassBackdrop)
+            }
+        }
+    }
+
+    fun exportDownloadedAudio(sourceUri: Uri, suggestedName: String) {
+        pendingSaveSourceUri = sourceUri
+        try {
+            saveDownloadedAudioLauncher.launch(suggestedName)
+        } catch (ignored: ActivityNotFoundException) {
+            pendingSaveSourceUri = null
+            LiquidGlassToast.show(this, "No file saver available", GlassToastType.ERROR, currentGlassBackdrop)
+        }
+    }
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
     private val pickMusicFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -124,7 +144,9 @@ class MainActivity : SimpleMusicActivity() {
         val readableAccent = LiquidGlassHelper.readableAccent(accent, isDark)
 
         binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, readableAccent, isDark)
-        binding.sleepTimerHolder.configureGlass(currentGlassBackdrop, accent, isDark, SLEEP_CARD_CORNER_DP)
+        binding.sleepTimerHolder.configureGlass(
+            currentGlassBackdrop, accent, isDark, SLEEP_CARD_CORNER_DP, tier = GlassTier.FLOATING
+        )
         binding.sleepTimerStop.applyColorFilter(properTextColor)
         styleGlassSearchBar(currentGlassBackdrop, properTextColor, accent, isDark)
         binding.loadingProgressBar.setIndicatorColor(readableAccent)
@@ -199,23 +221,10 @@ class MainActivity : SimpleMusicActivity() {
     }
 
     private fun showOverflowMenu() {
-        val popup = PopupMenu(this, binding.mainActionMore)
-        popup.menuInflater.inflate(R.menu.menu_main, popup.menu)
-        val tab = getVisibleTabs()[binding.viewPager.currentItem]
-        val isPlaylistTab = tab == TAB_PLAYLISTS
-        popup.menu.apply {
-            findItem(R.id.sort)?.isVisible = false
-            findItem(R.id.equalizer)?.isVisible = false
-            findItem(R.id.create_new_playlist)?.isVisible = isPlaylistTab
-            findItem(R.id.create_playlist_from_folder)?.isVisible = isPlaylistTab
-            findItem(R.id.import_playlist)?.isVisible = isPlaylistTab
-            findItem(R.id.more_apps_from_us)?.isVisible =
-                resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)
-        }
-        popup.setOnMenuItemClickListener { menuItem ->
-            handleMenuSelection(menuItem.itemId)
-        }
-        popup.show()
+        val isPlaylistTab = getVisibleTabs()[binding.viewPager.currentItem] == TAB_PLAYLISTS
+        MainActivityActions.showOverflowMenu(
+            this, binding.mainActionMore, isPlaylistTab, currentGlassBackdrop, currentAccentColor, ::handleMenuSelection
+        )
     }
 
     private fun handleMenuSelection(itemId: Int): Boolean {
@@ -241,7 +250,13 @@ class MainActivity : SimpleMusicActivity() {
         accentColor: Int,
         isDark: Boolean
     ) {
-        binding.mainGlassSearchBar.configureGlass(backdrop, accentColor, isDark, SEARCH_CORNER_DP)
+        binding.mainGlassSearchBar.configureGlass(
+            backdrop = backdrop,
+            accentColor = accentColor,
+            isDark = isDark,
+            cornerRadiusDp = SEARCH_CORNER_DP,
+            tier = GlassTier.FLOATING
+        )
         binding.mainSearchInput.setTextColor(textColor)
         binding.mainSearchInput.setHintTextColor(ColorUtils.setAlphaComponent(textColor, HINT_ALPHA))
         binding.mainSearchIcon.applyColorFilter(textColor)
@@ -404,6 +419,7 @@ class MainActivity : SimpleMusicActivity() {
             TAB_ARTISTS -> org.fossify.commons.R.drawable.ic_person_vector
             TAB_ALBUMS -> R.drawable.ic_album_vector
             TAB_GENRES -> R.drawable.ic_genre_vector
+            TAB_DOWNLOADER -> R.drawable.ic_download_vector
             else -> R.drawable.ic_music_note_vector
         }
 
@@ -417,6 +433,7 @@ class MainActivity : SimpleMusicActivity() {
             TAB_ARTISTS -> R.string.artists
             TAB_ALBUMS -> R.string.albums
             TAB_GENRES -> R.string.genres
+            TAB_DOWNLOADER -> R.string.downloader
             else -> R.string.tracks
         }
 
@@ -547,37 +564,7 @@ class MainActivity : SimpleMusicActivity() {
     }
 
     private fun showSleepTimer() {
-        val minutes = getString(org.fossify.commons.R.string.minutes_raw)
-        val hour = resources.getQuantityString(org.fossify.commons.R.plurals.hours, 1, 1)
-
-        val items = arrayListOf(
-            RadioItem(5 * 60, "5 $minutes"),
-            RadioItem(10 * 60, "10 $minutes"),
-            RadioItem(20 * 60, "20 $minutes"),
-            RadioItem(30 * 60, "30 $minutes"),
-            RadioItem(60 * 60, hour)
-        )
-
-        if (items.none { it.id == config.lastSleepTimerSeconds }) {
-            val lastSleepTimerMinutes = config.lastSleepTimerSeconds / 60
-            val text = resources.getQuantityString(org.fossify.commons.R.plurals.minutes, lastSleepTimerMinutes, lastSleepTimerMinutes)
-            items.add(RadioItem(config.lastSleepTimerSeconds, text))
-        }
-
-        items.sortBy { it.id }
-        items.add(RadioItem(-1, getString(org.fossify.commons.R.string.custom)))
-
-        RadioGroupDialog(this, items, config.lastSleepTimerSeconds) {
-            if (it as Int == -1) {
-                SleepTimerCustomDialog(this) {
-                    if (it > 0) {
-                        pickedSleepTimer(it)
-                    }
-                }
-            } else if (it > 0) {
-                pickedSleepTimer(it)
-            }
-        }
+        MainActivityActions.showSleepTimer(this, ::pickedSleepTimer)
     }
 
     private fun pickedSleepTimer(seconds: Int) {
@@ -642,21 +629,7 @@ class MainActivity : SimpleMusicActivity() {
     }
 
     private fun launchAbout() {
-        val licenses = LICENSE_EVENT_BUS or LICENSE_GLIDE or LICENSE_M3U_PARSER or LICENSE_AUTOFITTEXTVIEW
-
-        val faqItems = arrayListOf(
-            FAQItem(R.string.faq_1_title, R.string.faq_1_text),
-            FAQItem(org.fossify.commons.R.string.faq_1_title_commons, org.fossify.commons.R.string.faq_1_text_commons),
-            FAQItem(org.fossify.commons.R.string.faq_4_title_commons, org.fossify.commons.R.string.faq_4_text_commons),
-            FAQItem(org.fossify.commons.R.string.faq_9_title_commons, org.fossify.commons.R.string.faq_9_text_commons)
-        )
-
-        if (resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)) {
-            faqItems.add(FAQItem(org.fossify.commons.R.string.faq_2_title_commons, org.fossify.commons.R.string.faq_2_text_commons))
-            faqItems.add(FAQItem(org.fossify.commons.R.string.faq_6_title_commons, org.fossify.commons.R.string.faq_6_text_commons))
-        }
-
-        startAboutActivity(R.string.app_name, licenses, BuildConfig.VERSION_NAME, faqItems, true)
+        MainActivityActions.launchAbout(this)
     }
 
     private fun checkWhatsNewDialog() {
@@ -744,7 +717,9 @@ class MainActivity : SimpleMusicActivity() {
 
         binding.currentTrackBar.root.updateGlass(backdrop, readableAccent, backdrop.isDark)
         binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), readableAccent, backdrop.isDark)
-        binding.sleepTimerHolder.configureGlass(backdrop, resolvedAccent, backdrop.isDark, SLEEP_CARD_CORNER_DP)
+        binding.sleepTimerHolder.configureGlass(
+            backdrop, resolvedAccent, backdrop.isDark, SLEEP_CARD_CORNER_DP, tier = GlassTier.FLOATING
+        )
         styleGlassSearchBar(backdrop, getProperTextColor(), resolvedAccent, backdrop.isDark)
         getAllFragments().forEach {
             it.setupGlassBackdrop(backdrop, readableAccent)

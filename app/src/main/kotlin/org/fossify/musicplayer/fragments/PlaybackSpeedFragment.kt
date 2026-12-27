@@ -32,18 +32,34 @@ class PlaybackSpeedFragment : BottomSheetDialogFragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val config = requireContext().config
+        val ctx = requireContext()
+        val config = ctx.config
         val binding = FragmentPlaybackSpeedBinding.inflate(inflater, container, false)
-        val background = ResourcesCompat.getDrawable(resources, org.fossify.commons.R.drawable.bottom_sheet_bg, requireContext().theme)
-        (background as LayerDrawable).findDrawableByLayerId(org.fossify.commons.R.id.bottom_sheet_background)
-            .applyColorFilter(requireContext().getProperBackgroundColor())
+        val bgColor = ctx.getProperBackgroundColor()
+        val isDark = org.fossify.musicplayer.helpers.LiquidGlassHelper.isDarkThemeColor(bgColor)
+        val accent = org.fossify.musicplayer.helpers.LiquidGlassHelper
+            .resolveAccentColor(ctx, ctx.getProperPrimaryColor())
+        val readableAccent = org.fossify.musicplayer.helpers.LiquidGlassHelper.readableAccent(accent, isDark)
+        val glassBg = org.fossify.musicplayer.helpers.LiquidGlassHelper.createLayeredGlass(
+            context = ctx,
+            baseBackgroundColor = bgColor,
+            accentColor = accent,
+            tier = org.fossify.musicplayer.helpers.GlassTier.FLOATING,
+            isSelected = false,
+            cornerRadiusDp = 28f
+        )
 
         binding.apply {
             seekBar = playbackSpeedSeekbar
-            root.setBackgroundDrawable(background)
-            requireContext().updateTextColors(playbackSpeedHolder)
-            playbackSpeedSlow.applyColorFilter(requireContext().getProperTextColor())
-            playbackSpeedFast.applyColorFilter(requireContext().getProperTextColor())
+            root.background = glassBg
+            ctx.updateTextColors(playbackSpeedHolder)
+            playbackSpeedLabel.setTextColor(readableAccent)
+            playbackSpeedSlow.applyColorFilter(ctx.getProperTextColor())
+            playbackSpeedFast.applyColorFilter(ctx.getProperTextColor())
+            playbackSpeedSeekbar.progressTintList = android.content.res.ColorStateList.valueOf(readableAccent)
+            playbackSpeedSeekbar.thumbTintList = android.content.res.ColorStateList.valueOf(readableAccent)
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(playbackSpeedSlow)
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(playbackSpeedFast)
             playbackSpeedSlow.setOnClickListener { reduceSpeed() }
             playbackSpeedFast.setOnClickListener { increaseSpeed() }
             initSeekbar(playbackSpeedSeekbar, playbackSpeedLabel, config)

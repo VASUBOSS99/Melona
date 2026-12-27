@@ -44,6 +44,12 @@ class QueueActivity : SimpleControllerActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.queueAppbar, NavigationIcon.Arrow, searchMenuItem = searchMenuItem)
+        org.fossify.musicplayer.helpers.LiquidGlassAmbientInstaller.apply(
+            activity = this,
+            rootContainer = binding.queueCoordinator,
+            appBar = binding.queueAppbar,
+            toolbar = binding.queueToolbar
+        )
     }
 
     override fun onBackPressedCompat(): Boolean {

@@ -30,13 +30,6 @@ class RecommendedTracksAdapter(
     companion object {
         private const val CARD_CORNER_DP = 16f
         private const val ART_CORNER_DP = 10f
-        private const val STROKE_DP = 1f
-        private const val DARK_CARD_BG = 0xFF0E1424.toInt()
-        private const val LIGHT_CARD_BG = 0xFFFFFFFF.toInt()
-        private const val DARK_SURFACE_ALPHA = 148
-        private const val LIGHT_SURFACE_ALPHA = 192
-        private const val DARK_BORDER_ALPHA = 48
-        private const val LIGHT_BORDER_ALPHA = 140
     }
 
     private var textColor = activity.getProperTextColor()
@@ -60,17 +53,13 @@ class RecommendedTracksAdapter(
         val badgeColor = LiquidGlassHelper.readableAccent(accentColor, isDark)
 
         holder.binding.apply {
-            val surfaceBase = if (isDark) DARK_CARD_BG else LIGHT_CARD_BG
-            val surfaceAlpha = if (isDark) DARK_SURFACE_ALPHA else LIGHT_SURFACE_ALPHA
-            val borderAlpha = if (isDark) DARK_BORDER_ALPHA else LIGHT_BORDER_ALPHA
-            recTrackCard.background = GradientDrawable().apply {
-                setColor(ColorUtils.setAlphaComponent(surfaceBase, surfaceAlpha))
-                cornerRadius = CARD_CORNER_DP * density
-                setStroke(
-                    (STROKE_DP * density).toInt().coerceAtLeast(1),
-                    ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha)
-                )
-            }
+            recTrackCard.background = LiquidGlassHelper.createTrackRowGlass(
+                context = activity,
+                baseBackgroundColor = baseBgColor,
+                accentColor = badgeColor,
+                isSelected = false,
+                cornerRadiusDp = CARD_CORNER_DP
+            )
             recTrackCard.clipToOutline = true
 
             recTrackTitle.text = track.title

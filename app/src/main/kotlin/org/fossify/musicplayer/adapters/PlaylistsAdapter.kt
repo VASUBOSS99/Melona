@@ -5,8 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.activities.BaseSimpleActivity
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.highlightTextPart
-import org.fossify.commons.extensions.setupViewBackground
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.musicplayer.R
@@ -96,8 +96,20 @@ class PlaylistsAdapter(
 
     private fun setupView(view: View, playlist: Playlist) {
         ItemPlaylistBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            playlistFrame.isSelected = selectedKeys.contains(playlist.hashCode())
+            val isSelected = selectedKeys.contains(playlist.hashCode())
+            playlistFrame.isSelected = isSelected
+            playlistFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected,
+                cornerRadiusDp = 16f
+            )
+            playlistFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                playlistFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             playlistTitle.text = if (textToHighlight.isEmpty()) playlist.title else playlist.title.highlightTextPart(textToHighlight, properPrimaryColor)
             playlistTitle.setTextColor(textColor)
 

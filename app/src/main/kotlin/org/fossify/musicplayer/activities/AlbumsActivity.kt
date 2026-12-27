@@ -87,5 +87,15 @@ class AlbumsActivity : SimpleMusicActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.albumsAppbar, NavigationIcon.Arrow)
+        org.fossify.musicplayer.helpers.LiquidGlassAmbientInstaller.apply(
+            activity = this,
+            rootContainer = binding.albumsCoordinator,
+            appBar = binding.albumsAppbar,
+            toolbar = binding.albumsToolbar
+        ) { backdrop, readable ->
+            currentGlassBackdrop = backdrop
+            currentAccentColor = readable
+            binding.currentTrackBar.root.updateGlass(backdrop, readable, backdrop.isDark)
+        }
     }
 }

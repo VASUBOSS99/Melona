@@ -46,6 +46,8 @@ class ExportPlaylistDialog(
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
                 activity.setupDialogStuff(binding.root, this, R.string.export_playlist) { alertDialog ->
+                    org.fossify.musicplayer.helpers.LiquidGlassDialogHelper
+                        .applyGlassToAlertDialog(activity, alertDialog)
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val filename = binding.exportPlaylistFilename.value
                         when {

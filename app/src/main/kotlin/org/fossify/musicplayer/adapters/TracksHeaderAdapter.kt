@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.dialogs.ConfirmationDialog
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getFormattedDuration
@@ -122,8 +123,19 @@ class TracksHeaderAdapter(activity: SimpleActivity, items: ArrayList<ListItem>, 
 
     private fun setupTrack(view: View, track: Track) {
         ItemTrackBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            trackFrame.isSelected = selectedKeys.contains(track.hashCode())
+            val isSelected = selectedKeys.contains(track.hashCode())
+            trackFrame.isSelected = isSelected
+            trackFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected
+            )
+            trackFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                trackFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             trackTitle.text = track.title
             trackInfo.beGone()
 

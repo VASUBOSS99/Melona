@@ -4,8 +4,8 @@ import android.view.View
 import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.activities.BaseSimpleActivity
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.highlightTextPart
-import org.fossify.commons.extensions.setupViewBackground
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.databinding.ItemFolderBinding
@@ -62,8 +62,20 @@ class FoldersAdapter(
 
     private fun setupView(view: View, folder: Folder) {
         ItemFolderBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            folderFrame.isSelected = selectedKeys.contains(folder.hashCode())
+            val isSelected = selectedKeys.contains(folder.hashCode())
+            folderFrame.isSelected = isSelected
+            folderFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected,
+                cornerRadiusDp = 16f
+            )
+            folderFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                folderFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             folderTitle.text = if (textToHighlight.isEmpty()) folder.title else folder.title.highlightTextPart(textToHighlight, properPrimaryColor)
             folderTitle.setTextColor(textColor)
 

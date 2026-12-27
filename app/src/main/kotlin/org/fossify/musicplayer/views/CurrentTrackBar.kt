@@ -64,7 +64,8 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
             backdrop = backdrop,
             accentColor = accentColor,
             isDark = isDark,
-            isPill = true
+            isPill = true,
+            tier = org.fossify.musicplayer.helpers.GlassTier.FLOATING
         )
         binding.currentTrackControlsCluster.configureGlass(backdrop, accentColor, isDark)
         binding.currentTrackLabel.setTextColor(textColor)

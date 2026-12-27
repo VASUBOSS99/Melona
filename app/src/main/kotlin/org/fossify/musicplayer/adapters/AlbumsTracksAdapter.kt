@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.dialogs.ConfirmationDialog
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getFormattedDuration
@@ -135,8 +136,20 @@ class AlbumsTracksAdapter(
 
     private fun setupAlbum(view: View, album: Album) {
         ItemAlbumBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            albumFrame.isSelected = selectedKeys.contains(album.hashCode())
+            val isSelected = selectedKeys.contains(album.hashCode())
+            albumFrame.isSelected = isSelected
+            albumFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected,
+                cornerRadiusDp = 16f
+            )
+            albumFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                albumFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_CARD
+            )
             albumTitle.text = album.title
             albumTitle.setTextColor(textColor)
             albumTracks.text = resources.getQuantityString(R.plurals.tracks_plural, album.trackCnt, album.trackCnt)
@@ -150,8 +163,19 @@ class AlbumsTracksAdapter(
 
     private fun setupTrack(view: View, track: Track) {
         ItemTrackBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            trackFrame.isSelected = selectedKeys.contains(track.hashCode())
+            val isSelected = selectedKeys.contains(track.hashCode())
+            trackFrame.isSelected = isSelected
+            trackFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected
+            )
+            trackFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                trackFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             trackTitle.text = track.title
             trackTitle.setTextColor(textColor)
             trackInfo.text = track.album

@@ -6,9 +6,10 @@ import androidx.appcompat.widget.PopupMenu
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
 import org.fossify.commons.extensions.getPopupMenuTheme
+import org.fossify.commons.extensions.getProperBackgroundColor
+import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.humanizePath
-import org.fossify.commons.extensions.setupViewBackground
 import org.fossify.commons.interfaces.RefreshRecyclerViewListener
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.musicplayer.databinding.ItemExcludedFolderBinding
@@ -69,8 +70,23 @@ class ExcludedFoldersAdapter(
 
     private fun setupView(view: View, folder: String) {
         ItemExcludedFolderBinding.bind(view).apply {
-            root.setupViewBackground(activity)
-            excludedFolderHolder.isSelected = selectedKeys.contains(folder.hashCode())
+            val isSelected = selectedKeys.contains(folder.hashCode())
+            excludedFolderHolder.isSelected = isSelected
+            excludedFolderHolder.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = activity,
+                baseBackgroundColor = activity.getProperBackgroundColor(),
+                accentColor = org.fossify.musicplayer.helpers.LiquidGlassHelper.resolveAccentColor(
+                    activity,
+                    activity.getProperPrimaryColor()
+                ),
+                isSelected = isSelected,
+                cornerRadiusDp = 16f
+            )
+            excludedFolderHolder.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                excludedFolderHolder,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             excludedFolderTitle.apply {
                 @SuppressLint("SetTextI18n")
                 text = context.humanizePath(folder) + "/"

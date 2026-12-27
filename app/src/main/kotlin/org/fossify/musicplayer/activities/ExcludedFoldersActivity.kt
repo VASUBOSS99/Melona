@@ -26,6 +26,12 @@ class ExcludedFoldersActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.excludedFoldersAppbar, NavigationIcon.Arrow)
+        org.fossify.musicplayer.helpers.LiquidGlassAmbientInstaller.apply(
+            activity = this,
+            rootContainer = binding.excludedFoldersCoordinator,
+            appBar = binding.excludedFoldersAppbar,
+            toolbar = binding.excludedFoldersToolbar
+        )
     }
 
     private fun updateFolders() {

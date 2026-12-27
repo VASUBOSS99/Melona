@@ -57,7 +57,9 @@ class ChangeSortingDialog(val activity: Activity, val location: Int, val playlis
             .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, org.fossify.commons.R.string.sort_by)
+                activity.setupDialogStuff(binding.root, this, org.fossify.commons.R.string.sort_by) { alertDialog ->
+                    LiquidGlassDialogHelper.applyGlassToAlertDialog(activity, alertDialog)
+                }
             }
     }
 

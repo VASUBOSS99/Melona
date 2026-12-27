@@ -350,10 +350,16 @@ class EqualizerActivity : SimpleActivity() {
         )
         binding.equalizerHeaderTitle.setTextColor(textColor)
         binding.equalizerCloseIcon.applyColorFilter(textColor)
-        binding.equalizerCloseBtn.configureGlass(backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP)
+        binding.equalizerCloseBtn.configureGlass(
+            backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP,
+            tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED
+        )
         listOf(binding.equalizerToneCard, binding.equalizerPresetCard, binding.equalizerBandsCard).forEach {
             it.viscousPressEnabled = false
-            it.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
+            it.configureGlass(
+                backdrop, accent, backdrop.isDark, CARD_CORNER_DP,
+                tier = org.fossify.musicplayer.helpers.GlassTier.BASE
+            )
         }
         binding.equalizerBassDisk.configureTheme(readableAccent, textColor, backdrop.isDark)
         binding.equalizerTrebleDisk.configureTheme(readableAccent, textColor, backdrop.isDark)

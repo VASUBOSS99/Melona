@@ -188,18 +188,13 @@ class TracksAdapter(
                 trackFrame,
                 org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
             )
-            if (isSelected) {
-                trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
-                    context = context,
-                    baseBackgroundColor = context.getProperBackgroundColor(),
-                    accentColor = properPrimaryColor,
-                    isSelected = true
-                )
-                trackFrame.clipToOutline = true
-            } else {
-                trackFrame.background = null
-                trackFrame.clipToOutline = false
-            }
+            trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected
+            )
+            trackFrame.clipToOutline = true
             trackTitle.text = if (textToHighlight.isEmpty()) track.title else track.title.highlightTextPart(textToHighlight, properPrimaryColor)
             trackInfo.text = if (textToHighlight.isEmpty()) {
                 "${track.artist} · ${track.album}"

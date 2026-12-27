@@ -16,6 +16,8 @@ class SleepTimerCustomDialog(val activity: Activity, val callback: (seconds: Int
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
                 activity.setupDialogStuff(binding.root, this, org.fossify.commons.R.string.sleep_timer) { alertDialog ->
+                    org.fossify.musicplayer.helpers.LiquidGlassDialogHelper
+                        .applyGlassToAlertDialog(activity, alertDialog)
                     dialog = alertDialog
                     alertDialog.showKeyboard(binding.minutes)
                 }

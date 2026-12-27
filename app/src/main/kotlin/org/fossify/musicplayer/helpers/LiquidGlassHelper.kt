@@ -41,13 +41,6 @@ object LiquidGlassHelper {
     private const val AMBIENT_BOTTOM_ALPHA_DARK = 176
     private const val AMBIENT_BOTTOM_ALPHA_LIGHT = 196
     private const val AMBIENT_NO_ART_ALPHA = 156
-    private const val TRACK_ROW_ALPHA_DARK = 104
-    private const val TRACK_ROW_ALPHA_LIGHT = 168
-    private const val TRACK_ROW_SELECTED_ALPHA = 176
-    private const val TRACK_ROW_BORDER_ALPHA_DARK = 64
-    private const val TRACK_ROW_BORDER_ALPHA_LIGHT = 156
-    private const val SELECTED_BLEND_MULTIPLIER = 2f
-    private const val UNSELECTED_BLEND_DIVISOR = 2f
 
     @Volatile
     var activeGlassStyle: Int = GLASS_STYLE_OBSIDIAN
@@ -89,43 +82,89 @@ object LiquidGlassHelper {
         return ColorUtils.calculateLuminance(backgroundColor) < DARK_LUMINANCE_THRESHOLD
     }
 
+    private const val BASE_GLOW_ALPHA = 18
+    private const val ELEV_GLOW_ALPHA = 32
+    private const val FLOAT_GLOW_ALPHA = 54
+    private const val ACCENT_RIM_ALPHA = 128
+
+    fun createLayeredGlass(
+        context: Context,
+        baseBackgroundColor: Int,
+        accentColor: Int,
+        tier: GlassTier = GlassTier.ELEVATED,
+        isSelected: Boolean = false,
+        cornerRadiusDp: Float = ROW_CORNER_DP
+    ): Drawable {
+        val isDark = isDarkThemeColor(baseBackgroundColor)
+        val surface = if (isDark && isObsidian()) {
+            OBSIDIAN_DARK_BASE
+        } else if (isDark) {
+            FROST_DARK_BASE
+        } else {
+            LIGHT_BASE_COLOR
+        }
+        val tinted = ColorUtils.blendARGB(surface, accentColor, resolveTierBlend(tier, isSelected))
+        val alpha = resolveTierAlpha(tier, isDark, isSelected)
+        val (startColor, endColor) = resolveBorderPair(tier, isDark, isSelected, accentColor)
+        val glowAlpha = intArrayOf(BASE_GLOW_ALPHA, ELEV_GLOW_ALPHA, FLOAT_GLOW_ALPHA)[tier.ordinal]
+        val accentMid = if (isSelected) {
+            ColorUtils.setAlphaComponent(accentColor, ACCENT_BORDER_ALPHA)
+        } else if (tier == GlassTier.FLOATING) {
+            ColorUtils.setAlphaComponent(accentColor, ACCENT_RIM_ALPHA / 2)
+        } else {
+            Color.TRANSPARENT
+        }
+        return GlassSurfaceDrawable(
+            cornerRadiusPx = dpToPx(context, cornerRadiusDp),
+            fillColor = ColorUtils.setAlphaComponent(tinted, alpha),
+            borderStartColor = startColor,
+            borderEndColor = endColor,
+            strokeWidthPx = max(1f, dpToPx(context, BORDER_WIDTH_DP)),
+            innerGlowAlpha = glowAlpha,
+            accentRimColor = accentMid
+        )
+    }
+
     fun createTrackRowGlass(
         context: Context,
         baseBackgroundColor: Int,
         accentColor: Int,
         isSelected: Boolean,
         cornerRadiusDp: Float = ROW_CORNER_DP
-    ): Drawable {
-        val isDark = isDarkThemeColor(baseBackgroundColor)
-        val surface = when {
-            isDark && isObsidian() -> OBSIDIAN_DARK_BASE
-            isDark -> FROST_DARK_BASE
-            else -> LIGHT_BASE_COLOR
+    ): Drawable = createLayeredGlass(
+        context = context,
+        baseBackgroundColor = baseBackgroundColor,
+        accentColor = accentColor,
+        tier = GlassTier.ELEVATED,
+        isSelected = isSelected,
+        cornerRadiusDp = cornerRadiusDp
+    )
+
+    fun applyElevatedGlassRow(
+        view: android.view.View,
+        accentColor: Int,
+        isSelected: Boolean,
+        cornerRadiusDp: Float = ROW_CORNER_DP,
+        scale: Float = MicroSpringHelper.SCALE_ROW
+    ) {
+        val ctx = view.context
+        val bg = Color.parseColor("#0A0F1D")
+        val properBg = try {
+            val method = ctx.javaClass.getMethod("getProperBackgroundColor")
+            method.invoke(ctx) as? Int ?: bg
+        } catch (ignored: Exception) {
+            bg
         }
-        val blendRatio = if (isSelected) {
-            DARK_GLASS_ACCENT_BLEND * SELECTED_BLEND_MULTIPLIER
-        } else {
-            LIGHT_GLASS_ACCENT_BLEND / UNSELECTED_BLEND_DIVISOR
-        }
-        val tinted = ColorUtils.blendARGB(surface, accentColor, blendRatio)
-        val alpha = when {
-            isSelected -> TRACK_ROW_SELECTED_ALPHA
-            isDark -> TRACK_ROW_ALPHA_DARK
-            else -> TRACK_ROW_ALPHA_LIGHT
-        }
-        val borderAlpha = if (isSelected) {
-            ACCENT_BORDER_ALPHA
-        } else if (isDark) {
-            TRACK_ROW_BORDER_ALPHA_DARK
-        } else {
-            TRACK_ROW_BORDER_ALPHA_LIGHT
-        }
-        val borderColor = ColorUtils.setAlphaComponent(if (isSelected) accentColor else Color.WHITE, borderAlpha)
-        return GradientDrawable().apply {
-            setColor(ColorUtils.setAlphaComponent(tinted, alpha))
-            cornerRadius = dpToPx(context, cornerRadiusDp)
-            setStroke(max(1, dpToPx(context, BORDER_WIDTH_DP).toInt()), borderColor)
-        }
+        view.background = createLayeredGlass(
+            context = ctx,
+            baseBackgroundColor = properBg,
+            accentColor = accentColor,
+            tier = GlassTier.ELEVATED,
+            isSelected = isSelected,
+            cornerRadiusDp = cornerRadiusDp
+        )
+        view.clipToOutline = true
+        MicroSpringHelper.attachSpringPress(view, scale)
     }
 
     fun createAmbientScrimDrawable(
@@ -172,4 +211,64 @@ object LiquidGlassHelper {
     private fun dpToPx(context: Context, dp: Float): Float {
         return dp * context.resources.displayMetrics.density
     }
+}
+
+private const val TOP_SELECTED_ALPHA = 176
+private const val TOP_BASE_ALPHA_DARK = 68
+private const val TOP_ELEV_ALPHA_DARK = 96
+private const val TOP_FLOAT_ALPHA_DARK = 186
+private const val TOP_BASE_ALPHA_LIGHT = 116
+private const val TOP_ELEV_ALPHA_LIGHT = 158
+private const val TOP_FLOAT_ALPHA_LIGHT = 214
+private const val TOP_DARK_BLEND = 0.18f
+private const val TOP_LIGHT_BLEND = 0.12f
+private const val TOP_BORDER_ACCENT_ALPHA = 185
+private const val TOP_BORDER_RIM_ALPHA = 128
+private const val TOP_BORDER_HIGH_LIGHT = 216
+private const val TOP_BORDER_LOW_LIGHT = 76
+private const val TOP_BORDER_HIGH_DARK = 92
+private const val TOP_BORDER_LOW_DARK = 22
+private const val TOP_FLOAT_HIGH_DARK = 178
+private const val TOP_FLOAT_LOW_DARK = 48
+
+private fun resolveTierAlpha(tier: GlassTier, isDark: Boolean, isSelected: Boolean): Int {
+    if (isSelected) return TOP_SELECTED_ALPHA
+    val table = if (isDark) {
+        intArrayOf(TOP_BASE_ALPHA_DARK, TOP_ELEV_ALPHA_DARK, TOP_FLOAT_ALPHA_DARK)
+    } else {
+        intArrayOf(TOP_BASE_ALPHA_LIGHT, TOP_ELEV_ALPHA_LIGHT, TOP_FLOAT_ALPHA_LIGHT)
+    }
+    return table[tier.ordinal]
+}
+
+private fun resolveTierBlend(tier: GlassTier, isSelected: Boolean): Float {
+    if (isSelected) return TOP_DARK_BLEND * 2f
+    return when (tier) {
+        GlassTier.BASE -> TOP_LIGHT_BLEND / 2f
+        GlassTier.ELEVATED -> TOP_LIGHT_BLEND
+        GlassTier.FLOATING -> TOP_DARK_BLEND
+    }
+}
+
+private fun resolveBorderPair(
+    tier: GlassTier,
+    isDark: Boolean,
+    isSelected: Boolean,
+    accentColor: Int
+): Pair<Int, Int> {
+    if (isSelected) {
+        return ColorUtils.setAlphaComponent(accentColor, TOP_BORDER_ACCENT_ALPHA) to
+            ColorUtils.setAlphaComponent(accentColor, TOP_BORDER_RIM_ALPHA)
+    }
+    val high = when {
+        !isDark -> TOP_BORDER_HIGH_LIGHT
+        tier == GlassTier.FLOATING -> TOP_FLOAT_HIGH_DARK
+        else -> TOP_BORDER_HIGH_DARK
+    }
+    val low = when {
+        !isDark -> TOP_BORDER_LOW_LIGHT
+        tier == GlassTier.FLOATING -> TOP_FLOAT_LOW_DARK
+        else -> TOP_BORDER_LOW_DARK
+    }
+    return ColorUtils.setAlphaComponent(Color.WHITE, high) to ColorUtils.setAlphaComponent(Color.WHITE, low)
 }

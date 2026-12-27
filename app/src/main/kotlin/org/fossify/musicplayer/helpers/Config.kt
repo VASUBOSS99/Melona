@@ -141,6 +141,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(SELECTED_MUSIC_FOLDER_LABEL, "") ?: ""
         set(label) = prefs.edit { putString(SELECTED_MUSIC_FOLDER_LABEL, label) }
 
+    var downloaderApiUrl: String
+        get() = prefs.getString(DOWNLOADER_API_URL, "") ?: ""
+        set(url) = prefs.edit { putString(DOWNLOADER_API_URL, url.trim()) }
+
+    var downloaderQuality: Int
+        get() = prefs.getInt(DOWNLOADER_QUALITY, 0)
+        set(index) = prefs.edit { putInt(DOWNLOADER_QUALITY, index) }
+
     var playbackSpeed: Float
         get() = prefs.getFloat(PLAYBACK_SPEED, 1f)
         set(playbackSpeed) = prefs.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()
@@ -160,8 +168,19 @@ class Config(context: Context) : BaseConfig(context) {
             .apply()
 
     var showTabs: Int
-        get() = prefs.getInt(SHOW_TABS, ALL_TABS_MASK)
-        set(showTabs) = prefs.edit().putInt(SHOW_TABS, showTabs).apply()
+        get() {
+            val raw = prefs.getInt(SHOW_TABS, ALL_TABS_MASK)
+            if (!prefs.getBoolean(DOWNLOADER_TAB_MIGRATED, false)) {
+                val migrated = raw or TAB_DOWNLOADER
+                prefs.edit {
+                    putInt(SHOW_TABS, migrated)
+                    putBoolean(DOWNLOADER_TAB_MIGRATED, true)
+                }
+                return migrated
+            }
+            return raw
+        }
+        set(showTabs) = prefs.edit().putInt(SHOW_TABS, showTabs).putBoolean(DOWNLOADER_TAB_MIGRATED, true).apply()
 
     var showRecommendations: Boolean
         get() = prefs.getBoolean(SHOW_RECOMMENDATIONS, true)

@@ -32,7 +32,10 @@ class ManageVisibleTabsDialog(val activity: BaseSimpleActivity, val callback: (r
             .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupDialogStuff(binding.root, this) { alertDialog ->
+                    org.fossify.musicplayer.helpers.LiquidGlassDialogHelper
+                        .applyGlassToAlertDialog(activity, alertDialog)
+                }
             }
     }
 
@@ -46,6 +49,8 @@ class ManageVisibleTabsDialog(val activity: BaseSimpleActivity, val callback: (r
 
         if (result == 0) {
             result = ALL_TABS_MASK
+        } else if (activity.config.showTabs and TAB_DOWNLOADER != 0) {
+            result = result or TAB_DOWNLOADER
         }
 
         callback(result)

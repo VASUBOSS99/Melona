@@ -78,6 +78,9 @@ const val ACCENT_COLOR_MODE = "accent_color_mode"
 const val SELECTED_MUSIC_FOLDER_URI = "selected_music_folder_uri"
 const val SELECTED_MUSIC_FOLDER_PATH = "selected_music_folder_path"
 const val SELECTED_MUSIC_FOLDER_LABEL = "selected_music_folder_label"
+const val DOWNLOADER_API_URL = "downloader_api_url"
+const val DOWNLOADER_QUALITY = "downloader_quality"
+const val DOWNLOADER_TAB_MIGRATED = "downloader_tab_migrated"
 
 const val GLASS_STYLE_OBSIDIAN = 0
 const val GLASS_STYLE_FROSTED = 1
@@ -106,11 +109,12 @@ const val TAB_TRACKS = 16
 const val TAB_GENRES = 32
 const val ACTIVITY_PLAYLIST_FOLDER = 64
 const val TAB_SETTINGS = 128
+const val TAB_DOWNLOADER = 256
 
 const val FLAG_MANUAL_CACHE = 1
 const val FLAG_IS_CURRENT = 2
 
-const val ALL_TABS_MASK = TAB_PLAYLISTS or TAB_FOLDERS or TAB_ARTISTS or TAB_ALBUMS or TAB_TRACKS
+const val ALL_TABS_MASK = TAB_PLAYLISTS or TAB_FOLDERS or TAB_ARTISTS or TAB_ALBUMS or TAB_TRACKS or TAB_DOWNLOADER
 
 val tabsList: ArrayList<Int>
     get() = arrayListOf(
@@ -119,7 +123,8 @@ val tabsList: ArrayList<Int>
         TAB_ARTISTS,
         TAB_PLAYLISTS,
         TAB_FOLDERS,
-        TAB_GENRES
+        TAB_GENRES,
+        TAB_DOWNLOADER
     )
 
 // use custom sorting constants, there are too many app specific ones

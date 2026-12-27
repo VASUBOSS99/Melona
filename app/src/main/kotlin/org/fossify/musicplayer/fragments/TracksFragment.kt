@@ -40,7 +40,6 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         private const val SUMMARY_CORNER_DP = 24f
         private const val STATUS_CORNER_DP = 26f
         private const val BUTTON_CORNER_DP = 20f
-        private const val BUTTON_FILL_ALPHA = 218
     }
 
     private var tracks = ArrayList<Track>()
@@ -277,17 +276,25 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         val isDark = LiquidGlassHelper.isDarkThemeColor(bgColor)
 
         binding.tracksSummaryCard.viscousPressEnabled = false
-        binding.tracksSummaryCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)
+        binding.tracksSummaryCard.configureGlass(
+            backdrop, accent, isDark, SUMMARY_CORNER_DP, tier = org.fossify.musicplayer.helpers.GlassTier.BASE
+        )
         binding.tracksActionsCluster.configureGlass(backdrop, accent, isDark)
         binding.tracksStatusCard.viscousPressEnabled = false
-        binding.tracksStatusCard.configureGlass(backdrop, accent, isDark, STATUS_CORNER_DP)
+        binding.tracksStatusCard.configureGlass(
+            backdrop, accent, isDark, STATUS_CORNER_DP, tier = org.fossify.musicplayer.helpers.GlassTier.BASE
+        )
 
         val readableAccent = LiquidGlassHelper.readableAccent(accent, isDark)
         val buttonTextColor = if (LiquidGlassHelper.isDarkThemeColor(accent)) Color.WHITE else Color.BLACK
-        binding.tracksUseFolderBtn.background = GradientDrawable().apply {
-            setColor(ColorUtils.setAlphaComponent(accent, BUTTON_FILL_ALPHA))
-            cornerRadius = BUTTON_CORNER_DP * resources.displayMetrics.density
-        }
+        binding.tracksUseFolderBtn.background = LiquidGlassHelper.createLayeredGlass(
+            context = context,
+            baseBackgroundColor = bgColor,
+            accentColor = accent,
+            tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED,
+            isSelected = true,
+            cornerRadiusDp = BUTTON_CORNER_DP
+        )
         binding.tracksUseFolderLabel.setTextColor(buttonTextColor)
         binding.tracksUseFolderIcon.applyColorFilter(buttonTextColor)
         binding.tracksFolderChipLabel.setTextColor(readableAccent)
@@ -303,7 +310,9 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksShuffleAllIcon.applyColorFilter(readableAccent)
 
         binding.tracksRecommendationsCard.viscousPressEnabled = false
-        binding.tracksRecommendationsCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)
+        binding.tracksRecommendationsCard.configureGlass(
+            backdrop, accent, isDark, SUMMARY_CORNER_DP, tier = org.fossify.musicplayer.helpers.GlassTier.BASE
+        )
         binding.tracksRecommendationsTitle.setTextColor(textColor)
         binding.tracksRecommendationsRefresh.applyColorFilter(textColor)
         binding.tracksRecommendationsToggle.applyColorFilter(textColor)

@@ -44,6 +44,8 @@ class LiquidGlassTabBar @JvmOverloads constructor(
         private const val CAPSULE_PADDING_DP = 5f
         private const val LENS_PADDING_DP = 3f
         private const val ICON_SIZE_DP = 25f
+        private const val COMPACT_ICON_SIZE_DP = 22.5f
+        private const val MAX_LARGE_ICON_TABS = 6
         private const val INACTIVE_ALPHA = 188
         private const val VELOCITY_STRETCH_NORM = 3800f
         private const val MAX_VELOCITY_STRETCH = 0.28f
@@ -218,6 +220,7 @@ class LiquidGlassTabBar @JvmOverloads constructor(
         glassSpec.backdrop = backdrop
         glassSpec.accentColor = accentColor
         glassSpec.isDark = isDarkTheme
+        glassSpec.tier = org.fossify.musicplayer.helpers.GlassTier.FLOATING
         glassSpec.touchX = if (touchX == 0f) lensXSpring.value else touchX
         glassSpec.touchY = if (touchY == 0f) height * HALF else touchY
         glassSpec.touchStrength = pressSpring.value * HALF
@@ -242,6 +245,7 @@ class LiquidGlassTabBar @JvmOverloads constructor(
         glassSpec.right = lensCenterX + lensHalfW
         glassSpec.bottom = lensCenterY + lensHalfH
         glassSpec.cornerRadiusPx = PILL_CORNER_DP * density
+        glassSpec.tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED
         glassSpec.touchX = lensCenterX
         glassSpec.touchY = lensCenterY
         glassSpec.touchStrength = HALF + pressSpring.value * HALF
@@ -251,7 +255,8 @@ class LiquidGlassTabBar @JvmOverloads constructor(
     }
 
     private fun drawTabItems(canvas: Canvas, tabW: Float, pad: Float, lensCenterX: Float) {
-        val iconSize = (ICON_SIZE_DP * density).roundToInt()
+        val dynamicDp = if (items.size > MAX_LARGE_ICON_TABS) COMPACT_ICON_SIZE_DP else ICON_SIZE_DP
+        val iconSize = (dynamicDp * density).roundToInt()
         val baseTop = (height - iconSize) * HALF
 
         for (i in items.indices) {

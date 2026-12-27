@@ -5,8 +5,8 @@ import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.ConfirmationDialog
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.highlightTextPart
-import org.fossify.commons.extensions.setupViewBackground
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.musicplayer.R
@@ -79,8 +79,20 @@ class GenresAdapter(activity: BaseSimpleActivity, items: ArrayList<Genre>, recyc
 
     private fun setupView(view: View, genre: Genre) {
         ItemGenreBinding.bind(view).apply {
-            root.setupViewBackground(activity)
-            genreFrame.isSelected = selectedKeys.contains(genre.hashCode())
+            val isSelected = selectedKeys.contains(genre.hashCode())
+            genreFrame.isSelected = isSelected
+            genreFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = activity,
+                baseBackgroundColor = activity.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected,
+                cornerRadiusDp = 16f
+            )
+            genreFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                genreFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             genreTitle.text = if (textToHighlight.isEmpty()) {
                 genre.title
             } else {

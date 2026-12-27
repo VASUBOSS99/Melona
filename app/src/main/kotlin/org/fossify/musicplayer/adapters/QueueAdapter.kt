@@ -140,8 +140,20 @@ class QueueAdapter(activity: SimpleActivity, items: ArrayList<Track>, var curren
     @SuppressLint("ClickableViewAccessibility")
     private fun setupView(view: View, track: Track, holder: ViewHolder) {
         ItemTrackQueueBinding.bind(view).apply {
-            root.setupViewBackground(context)
-            trackQueueFrame.isSelected = selectedKeys.contains(track.hashCode())
+            val isSelected = selectedKeys.contains(track.hashCode())
+            trackQueueFrame.isSelected = isSelected
+            trackQueueFrame.background = org.fossify.musicplayer.helpers.LiquidGlassHelper.createTrackRowGlass(
+                context = context,
+                baseBackgroundColor = context.getProperBackgroundColor(),
+                accentColor = properPrimaryColor,
+                isSelected = isSelected || track.mediaStoreId == currentTrack?.mediaStoreId,
+                cornerRadiusDp = 14f
+            )
+            trackQueueFrame.clipToOutline = true
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                trackQueueFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             trackQueueTitle.text = if (textToHighlight.isEmpty()) track.title else track.title.highlightTextPart(textToHighlight, properPrimaryColor)
 
             arrayOf(trackQueueTitle, trackQueueDuration).forEach {

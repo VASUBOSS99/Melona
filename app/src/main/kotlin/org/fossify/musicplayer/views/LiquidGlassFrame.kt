@@ -45,6 +45,8 @@ open class LiquidGlassFrame @JvmOverloads constructor(
     private var accentColor: Int = context.getProperPrimaryColor()
     private var isDarkTheme: Boolean = LiquidGlassHelper.isDarkThemeColor(context.getProperBackgroundColor())
     private var cornerRadiusDp: Float = DEFAULT_CORNER_DP
+    private var glassTier: org.fossify.musicplayer.helpers.GlassTier =
+        org.fossify.musicplayer.helpers.GlassTier.ELEVATED
     private var touchX: Float = 0f
     private var touchY: Float = 0f
     private var lastFrameNanos: Long = 0L
@@ -62,12 +64,15 @@ open class LiquidGlassFrame @JvmOverloads constructor(
         accentColor: Int,
         isDark: Boolean,
         cornerRadiusDp: Float = this.cornerRadiusDp,
-        isPill: Boolean = false
+        isPill: Boolean = false,
+        tier: org.fossify.musicplayer.helpers.GlassTier = this.glassTier
     ) {
         this.backdrop = backdrop
         this.accentColor = accentColor
         this.isDarkTheme = isDark
         this.cornerRadiusDp = if (isPill) PILL_CORNER_DP else cornerRadiusDp
+        this.glassTier = tier
+        elevation = tier.elevationDp * resources.displayMetrics.density
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             val shadowAlpha = if (isDark) SHADOW_DARK_ALPHA else SHADOW_LIGHT_ALPHA
             val baseShadow = androidx.core.graphics.ColorUtils.setAlphaComponent(
@@ -155,6 +160,7 @@ open class LiquidGlassFrame @JvmOverloads constructor(
         glassSpec.backdrop = backdrop
         glassSpec.accentColor = accentColor
         glassSpec.isDark = isDarkTheme
+        glassSpec.tier = glassTier
         glassSpec.touchX = if (touchX == 0f) width * HALF else touchX
         glassSpec.touchY = if (touchY == 0f) height * HALF else touchY
         glassSpec.touchStrength = touchStrengthSpring.value

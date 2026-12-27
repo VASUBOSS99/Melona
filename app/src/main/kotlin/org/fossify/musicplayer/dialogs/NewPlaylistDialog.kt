@@ -26,6 +26,8 @@ class NewPlaylistDialog(val activity: Activity, var playlist: Playlist? = null, 
             .apply {
                 val dialogTitle = if (isNewPlaylist) R.string.create_new_playlist else R.string.rename_playlist
                 activity.setupDialogStuff(binding.root, this, dialogTitle) { alertDialog ->
+                    org.fossify.musicplayer.helpers.LiquidGlassDialogHelper
+                        .applyGlassToAlertDialog(activity, alertDialog)
                     alertDialog.showKeyboard(binding.newPlaylistTitle)
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val title = binding.newPlaylistTitle.value

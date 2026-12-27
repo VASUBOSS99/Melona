@@ -165,8 +165,33 @@
     <string name="folder_picker_unavailable">No folder picker available on this device</string>
     <string name="search_melona_hint">Search Melona…</string>
     <string name="clear_search">Clear search</string>
-    <string name="settings_hero_subtitle">v2.1.0 · Liquid Glass · Tap for music folder</string>
+    <string name="settings_hero_subtitle">v2.2.0 · Liquid Glass · Tap for music folder</string>
     <string name="quick_play">Quick play</string>
+    <string name="downloader">Downloader</string>
+    <string name="downloader_subtitle">Spotify previews &amp; direct audio into Downloads</string>
+    <string name="downloader_api">API</string>
+    <string name="downloader_url_hint">Paste Spotify or direct audio URL…</string>
+    <string name="downloader_paste">Paste</string>
+    <string name="downloader_fetch">Fetch</string>
+    <string name="quality_mp3_320">MP3 320</string>
+    <string name="quality_mp3_128">MP3 128</string>
+    <string name="quality_m4a">M4A</string>
+    <string name="downloader_start_download">Download</string>
+    <string name="downloader_configure_api">Connect API</string>
+    <string name="downloader_open_spotify">Open Spotify</string>
+    <string name="downloader_queue">Download queue</string>
+    <string name="downloader_empty_hint">Paste a direct audio link (.mp3, .m4a, .flac) to download directly into your Downloads playlist, or paste a Spotify link to preview its cover art and connect an authorized API endpoint.</string>
+    <string name="downloader_save_mp3">Save file</string>
+    <string name="downloader_play_now">Play</string>
+    <string name="downloader_saved_note">Saved to Music/Melona Downloads and Downloads playlist</string>
+    <string name="downloader_clipboard_empty">Clipboard is empty</string>
+    <string name="downloader_invalid_link">Paste a valid Spotify or direct audio link</string>
+    <string name="downloader_spotify_api_note">Preview loaded from Spotify oEmbed. Melona does not bundle yt-dlp or spotdl; connect your own authorized REST API endpoint to fetch audio, or open directly in Spotify.</string>
+    <string name="downloader_api_dialog_title">Audio-fetcher API endpoint</string>
+    <string name="downloader_api_dialog_desc">Optional: enter the base URL of your own authorized REST API supporting GET /resolve?url=…&amp;quality=320 returning JSON { title, artist, album, durationMs, coverUrl, downloadUrl, mimeType }.</string>
+    <string name="downloader_api_hint">https://your-server.example/api</string>
+    <string name="downloader_api_saved">API endpoint saved</string>
+    <string name="downloader_clear">Clear</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I fast-forward songs?</string>
     <string name="faq_1_text">You can click on the current or max duration texts near the seekbar, that will move the song either backward, or forward.</string>

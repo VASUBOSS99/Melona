@@ -17,7 +17,10 @@ class RemovePlaylistDialog(val activity: Activity, val playlist: Playlist? = nul
             .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ -> callback(binding.removePlaylistCheckbox.isChecked) }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, R.string.remove_playlist)
+                activity.setupDialogStuff(binding.root, this, R.string.remove_playlist) { alertDialog ->
+                    org.fossify.musicplayer.helpers.LiquidGlassDialogHelper
+                        .applyGlassToAlertDialog(activity, alertDialog)
+                }
             }
     }
 

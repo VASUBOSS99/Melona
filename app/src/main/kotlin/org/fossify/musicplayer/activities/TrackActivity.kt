@@ -308,19 +308,22 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             backdrop = backdrop,
             accentColor = resolvedAccent,
             isDark = isDark,
-            cornerRadiusDp = CONTROLS_CORNER_DP
+            cornerRadiusDp = CONTROLS_CORNER_DP,
+            tier = org.fossify.musicplayer.helpers.GlassTier.FLOATING
         )
         binding.nextTrackHolder.configureGlass(
             backdrop = backdrop,
             accentColor = resolvedAccent,
             isDark = isDark,
-            cornerRadiusDp = UP_NEXT_CORNER_DP
+            cornerRadiusDp = UP_NEXT_CORNER_DP,
+            tier = org.fossify.musicplayer.helpers.GlassTier.FLOATING
         )
         binding.activityTrackSpeedClickArea.configureGlass(
             backdrop = backdrop,
             accentColor = resolvedAccent,
             isDark = isDark,
-            isPill = true
+            isPill = true,
+            tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED
         )
         binding.activityTrackProgressbar.configureGlass(backdrop, resolvedAccent, isDark)
         binding.activityTrackTransportCluster.configureGlass(backdrop, resolvedAccent, isDark)

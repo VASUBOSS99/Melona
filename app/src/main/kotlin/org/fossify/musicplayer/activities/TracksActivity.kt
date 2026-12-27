@@ -81,6 +81,16 @@ class TracksActivity : SimpleMusicActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.tracksAppbar, NavigationIcon.Arrow, searchMenuItem = searchMenuItem)
+        LiquidGlassAmbientInstaller.apply(
+            activity = this,
+            rootContainer = binding.tracksCoordinator,
+            appBar = binding.tracksAppbar,
+            toolbar = binding.tracksToolbar
+        ) { backdrop, readable ->
+            currentGlassBackdrop = backdrop
+            currentAccentColor = readable
+            binding.currentTrackBar.root.updateGlass(backdrop, readable, backdrop.isDark)
+        }
         refreshTracks()
     }
 

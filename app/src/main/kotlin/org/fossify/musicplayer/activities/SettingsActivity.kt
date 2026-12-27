@@ -333,9 +333,15 @@ class SettingsActivity : SimpleControllerActivity() {
         )
         binding.settingsHeaderTitle.setTextColor(textColor)
         binding.settingsCloseIcon.applyColorFilter(textColor)
-        binding.settingsCloseBtn.configureGlass(backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP)
+        binding.settingsCloseBtn.configureGlass(
+            backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP,
+            tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED
+        )
         binding.settingsHeroCard.viscousPressEnabled = false
-        binding.settingsHeroCard.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
+        binding.settingsHeroCard.configureGlass(
+            backdrop, accent, backdrop.isDark, CARD_CORNER_DP,
+            tier = org.fossify.musicplayer.helpers.GlassTier.ELEVATED
+        )
         listOf(
             binding.settingsAudioCard,
             binding.settingsAppearanceCard,
@@ -343,7 +349,10 @@ class SettingsActivity : SimpleControllerActivity() {
             binding.settingsGeneralCard
         ).forEach {
             it.viscousPressEnabled = false
-            it.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
+            it.configureGlass(
+                backdrop, accent, backdrop.isDark, CARD_CORNER_DP,
+                tier = org.fossify.musicplayer.helpers.GlassTier.BASE
+            )
         }
     }
 }

@@ -59,6 +59,7 @@ class SelectPlaylistDialog(val activity: Activity, val callback: (playlistId: In
 
         activity.getAlertDialogBuilder().apply {
             activity.setupDialogStuff(binding.root, this) { alertDialog ->
+                org.fossify.musicplayer.helpers.LiquidGlassDialogHelper.applyGlassToAlertDialog(activity, alertDialog)
                 dialog = alertDialog
             }
         }
