@@ -273,18 +273,36 @@ class MainActivity : SimpleMusicActivity() {
         val visibleTabs = getVisibleTabs()
         val tabItems = visibleTabs.map { value ->
             LiquidTabItem(tabId = value, icon = getTabIcon(value), label = getTabLabel(value))
-        }
-        val initialTab = config.lastUsedViewPagerPage.coerceIn(0, (tabItems.size - 1).coerceAtLeast(0))
+        }.toMutableList()
+        tabItems.add(
+            LiquidTabItem(
+                tabId = TAB_SETTINGS,
+                icon = resources.getColoredDrawableWithColor(
+                    org.fossify.commons.R.drawable.ic_settings_cog_vector,
+                    getProperTextColor()
+                ),
+                label = getString(org.fossify.commons.R.string.settings),
+                isAction = true
+            )
+        )
+        val initialTab = config.lastUsedViewPagerPage.coerceIn(0, (visibleTabs.size - 1).coerceAtLeast(0))
         binding.mainTabsHolder.setTabs(tabItems, initialTab)
         binding.mainTabsHolder.onTabSelected = { position ->
-            binding.viewPager.currentItem = position
-            binding.viewPager.post {
-                getAdapter()?.getFragmentAt(position)?.onSearchQueryChanged(
-                    text = binding.mainMenu.getCurrentQuery()
-                )
+            if (position in visibleTabs.indices) {
+                binding.viewPager.currentItem = position
+                binding.viewPager.post {
+                    getAdapter()?.getFragmentAt(position)?.onSearchQueryChanged(
+                        text = binding.mainMenu.getCurrentQuery()
+                    )
+                }
             }
         }
-        binding.mainTabsContainer.beGoneIf(visibleTabs.size <= 1)
+        binding.mainTabsHolder.onActionClicked = { actionId ->
+            if (actionId == TAB_SETTINGS) {
+                launchSettings()
+            }
+        }
+        binding.mainTabsContainer.beVisible()
     }
 
     private fun getTabIcon(position: Int): Drawable {

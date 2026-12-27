@@ -28,7 +28,7 @@ class RecommendedTracksAdapter(
 ) : RecyclerView.Adapter<RecommendedTracksAdapter.ViewHolder>() {
 
     companion object {
-        private const val CARD_CORNER_DP = 12f
+        private const val CARD_CORNER_DP = 14f
         private const val ART_CORNER_DP = 8f
         private const val STROKE_DP = 1f
         private const val DARK_CARD_BG = 0xFF141824.toInt()

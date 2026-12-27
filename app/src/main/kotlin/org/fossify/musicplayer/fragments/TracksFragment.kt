@@ -32,7 +32,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
     companion object {
         private const val COLLAPSED_CHEVRON_ROTATION = 180f
         private const val EXPANDED_CHEVRON_ROTATION = 0f
-        private const val SUMMARY_CORNER_DP = 20f
+        private const val SUMMARY_CORNER_DP = 24f
     }
 
     private var tracks = ArrayList<Track>()

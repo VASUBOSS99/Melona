@@ -74,6 +74,131 @@
             </FrameLayout>
 
             <org.fossify.musicplayer.views.LiquidGlassFrame
+                android:id="@+id/activity_track_lyrics_card"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toTopOf="@+id/activity_track_controls_card"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/activity_track_appbar"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="4dp">
+
+                        <org.fossify.commons.views.MyTextView
+                            android:id="@+id/activity_track_lyrics_status"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="@string/lyrics"
+                            android:textSize="12sp" />
+
+                        <ImageView
+                            android:id="@+id/activity_track_lyrics_search"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/lyrics_search_online"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_search_vector" />
+
+                        <ImageView
+                            android:id="@+id/activity_track_lyrics_import"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/lyrics_import_lrc"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_import_vector" />
+
+                        <ImageView
+                            android:id="@+id/activity_track_lyrics_clear"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/lyrics_clear"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_delete_vector"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/activity_track_lyrics_close"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/close"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_cross_vector" />
+
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="4dp"
+                        android:layout_weight="1">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/activity_track_lyrics_list"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clipToPadding="false"
+                            android:paddingVertical="40dp" />
+
+                        <LinearLayout
+                            android:id="@+id/activity_track_lyrics_empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/activity_track_lyrics_empty_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:alpha="0.72"
+                                android:gravity="center"
+                                android:text="@string/lyrics_empty"
+                                android:textSize="14sp" />
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/activity_track_lyrics_empty_action"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:background="?attr/selectableItemBackground"
+                                android:fontFamily="sans-serif-medium"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="8dp"
+                                android:text="@string/lyrics_search_online"
+                                android:textSize="13sp" />
+
+                        </LinearLayout>
+                    </FrameLayout>
+                </LinearLayout>
+            </org.fossify.musicplayer.views.LiquidGlassFrame>
+
+            <org.fossify.musicplayer.views.LiquidGlassFrame
                 android:id="@+id/activity_track_controls_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -282,18 +407,18 @@
                         <LinearLayout
                             android:id="@+id/activity_track_queue_pill"
                             android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginEnd="12dp"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="8dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingHorizontal="12dp">
 
                             <ImageView
                                 android:id="@+id/activity_track_queue_icon"
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_queue_vector" />
 
@@ -301,27 +426,56 @@
                                 android:id="@+id/activity_track_queue_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="5dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/queue"
-                                android:textSize="13sp" />
+                                android:textSize="12sp" />
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/activity_track_lyrics_pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp">
+
+                            <ImageView
+                                android:id="@+id/activity_track_lyrics_icon"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_lyrics_vector" />
+
+                            <org.fossify.commons.views.MyTextView
+                                android:id="@+id/activity_track_lyrics_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/lyrics"
+                                android:textSize="12sp" />
 
                         </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/activity_track_equalizer_pill"
                             android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                            android:layout_height="34dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="16dp">
+                            android:paddingHorizontal="12dp">
 
                             <ImageView
                                 android:id="@+id/activity_track_equalizer_icon"
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_equalizer_vector" />
 
@@ -329,10 +483,10 @@
                                 android:id="@+id/activity_track_equalizer_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="5dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/equalizer"
-                                android:textSize="13sp" />
+                                android:textSize="12sp" />
 
                         </LinearLayout>
 

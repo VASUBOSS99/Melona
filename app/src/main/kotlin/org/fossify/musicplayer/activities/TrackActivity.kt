@@ -13,6 +13,7 @@ import android.provider.MediaStore
 import android.util.Size
 import android.view.MotionEvent
 import android.view.animation.DecelerateInterpolator
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.scale
@@ -65,6 +66,7 @@ import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
 import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.PlaybackSetting
 import org.fossify.musicplayer.helpers.SEEK_INTERVAL_S
+import org.fossify.musicplayer.helpers.TrackLyricsController
 import org.fossify.musicplayer.interfaces.PlaybackSpeedListener
 import org.fossify.musicplayer.models.Track
 import org.fossify.musicplayer.playback.CustomCommands
@@ -97,6 +99,13 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     private var currentAccentColor = 0
     private var currentBackdrop: LiquidGlassBackdrop? = null
     private lateinit var nextTrackPlaceholder: Drawable
+    private lateinit var lyricsController: TrackLyricsController
+
+    private val lrcPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && ::lyricsController.isInitialized) {
+            lyricsController.importFromUri(uri)
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -116,6 +125,12 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         nextTrackPlaceholder =
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, getProperTextColor())
         LiquidGlassBitmapHelper.applyNativeBlur(binding.activityTrackBgArt, BG_BLUR_RADIUS)
+        lyricsController = TrackLyricsController(
+            activity = this,
+            binding = binding,
+            onSeekToMs = { ms -> withPlayer { seekTo(ms) } },
+            onPickLrcFile = { lrcPickerLauncher.launch(arrayOf("text/*", "*/*")) }
+        )
         setupArtCardFrame()
         setupButtons()
         setupViscousDismiss()
@@ -186,6 +201,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         val track = item?.toTrack() ?: return
 
         setupTopArt(track)
+        if (::lyricsController.isInitialized) {
+            lyricsController.bindTrack(track)
+        }
         binding.apply {
             activityTrackTitle.text = track.title
             activityTrackArtist.text = track.artist
@@ -229,6 +247,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         activityTrackSpeedClickArea.setOnClickListener { showPlaybackSpeedPicker() }
         activityTrackQueuePill.setOnClickListener {
             startActivity(Intent(applicationContext, QueueActivity::class.java))
+        }
+        activityTrackLyricsPill.setOnClickListener {
+            if (::lyricsController.isInitialized) lyricsController.toggle()
         }
         activityTrackEqualizerPill.setOnClickListener {
             startActivity(Intent(applicationContext, EqualizerActivity::class.java))
@@ -284,6 +305,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackProgressbar.configureGlass(backdrop, backdrop.accentColor, isDark)
         binding.activityTrackTransportCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
         binding.activityTrackActionsCluster.configureGlass(backdrop, backdrop.accentColor, isDark)
+        if (::lyricsController.isInitialized) {
+            lyricsController.applyTheme(backdrop, backdrop.accentColor, isDark)
+        }
 
         val playCircleBg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -295,6 +319,8 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         binding.activityTrackSpeedIcon.applyColorFilter(textColor)
         binding.activityTrackQueueLabel.setTextColor(textColor)
         binding.activityTrackQueueIcon.applyColorFilter(textColor)
+        binding.activityTrackLyricsLabel.setTextColor(textColor)
+        binding.activityTrackLyricsIcon.applyColorFilter(textColor)
         binding.activityTrackEqualizerLabel.setTextColor(textColor)
         binding.activityTrackEqualizerIcon.applyColorFilter(textColor)
         binding.activityTrackProgressCurrent.setTextColor(textColor)
@@ -619,6 +645,9 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
     private fun updateProgress(currentPosition: Long) {
         binding.activityTrackProgressbar.progress =
             currentPosition.milliseconds.inWholeSeconds.toInt()
+        if (::lyricsController.isInitialized) {
+            lyricsController.updatePlaybackPosition(currentPosition)
+        }
     }
 
     private fun updatePlayPause(isPlaying: Boolean) {

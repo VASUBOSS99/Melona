@@ -2,12 +2,8 @@ package org.fossify.musicplayer.views
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.drawable.Drawable
-import android.text.TextPaint
-import android.text.TextUtils
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
@@ -27,7 +23,8 @@ import kotlin.math.sqrt
 data class LiquidTabItem(
     val tabId: Int,
     val icon: Drawable,
-    val label: String
+    val label: String,
+    val isAction: Boolean = false
 )
 
 /**
@@ -43,20 +40,16 @@ class LiquidGlassTabBar @JvmOverloads constructor(
     companion object {
         private const val HALF = 0.5f
         private const val TWO = 2f
-        private const val CAPSULE_ELEVATION_DP = 8f
-        private const val CAPSULE_PADDING_DP = 6f
-        private const val LENS_PADDING_DP = 4f
+        private const val CAPSULE_ELEVATION_DP = 10f
+        private const val CAPSULE_PADDING_DP = 4f
+        private const val LENS_PADDING_DP = 2f
         private const val ICON_SIZE_DP = 20f
-        private const val LABEL_SIZE_SP = 11f
-        private const val LABEL_GAP_DP = 3f
-        private const val LABEL_BASELINE_SCALE = 0.85f
-        private const val INACTIVE_ALPHA = 178
-        private const val FULL_ALPHA = 255
+        private const val INACTIVE_ALPHA = 172
         private const val VELOCITY_STRETCH_NORM = 3800f
         private const val MAX_VELOCITY_STRETCH = 0.28f
         private const val PRESS_LENS_GROWTH = 0.06f
-        private const val MAGNET_LIFT_DP = 2.5f
-        private const val MAGNET_PULL_DP = 2.2f
+        private const val MAGNET_LIFT_DP = 1.8f
+        private const val MAGNET_PULL_DP = 2.0f
         private const val NANOS_PER_SECOND = 1_000_000_000f
         private const val MAX_DT_SECONDS = 0.032f
         private const val PILL_CORNER_DP = 999f
@@ -68,14 +61,6 @@ class LiquidGlassTabBar @JvmOverloads constructor(
 
     private val lensXSpring = ViscousSpring(0f, ViscousSpring.STIFFNESS_LENS, ViscousSpring.DAMPING_LENS)
     private val pressSpring = ViscousSpring(0f, ViscousSpring.STIFFNESS_SQUISH, ViscousSpring.DAMPING_SQUISH)
-    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        textSize = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_SP,
-            LABEL_SIZE_SP,
-            resources.displayMetrics
-        )
-    }
 
     private val items = ArrayList<LiquidTabItem>()
     private var selectedIndex = 0
@@ -89,6 +74,7 @@ class LiquidGlassTabBar @JvmOverloads constructor(
     private var animating = false
 
     var onTabSelected: ((Int) -> Unit)? = null
+    var onActionClicked: ((Int) -> Unit)? = null
 
     init {
         elevation = CAPSULE_ELEVATION_DP * density
@@ -98,7 +84,8 @@ class LiquidGlassTabBar @JvmOverloads constructor(
     fun setTabs(tabItems: List<LiquidTabItem>, initialIndex: Int = 0) {
         items.clear()
         items.addAll(tabItems)
-        selectedIndex = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        val maxPageIndex = items.indexOfLast { !it.isAction }.coerceAtLeast(0)
+        selectedIndex = initialIndex.coerceIn(0, maxPageIndex)
         if (width > 0 && items.isNotEmpty()) {
             val pad = CAPSULE_PADDING_DP * density
             val tabW = (width - pad * TWO) / items.size.toFloat()
@@ -168,10 +155,16 @@ class LiquidGlassTabBar @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP -> {
                 pressSpring.target = 0f
-                val changed = tabIndex != selectedIndex
-                selectedIndex = tabIndex
-                lensXSpring.target = pad + tabW * (tabIndex + HALF)
-                if (changed) onTabSelected?.invoke(tabIndex)
+                val tappedItem = items[tabIndex]
+                if (tappedItem.isAction) {
+                    lensXSpring.target = pad + tabW * (selectedIndex + HALF)
+                    onActionClicked?.invoke(tappedItem.tabId)
+                } else {
+                    val changed = tabIndex != selectedIndex
+                    selectedIndex = tabIndex
+                    lensXSpring.target = pad + tabW * (tabIndex + HALF)
+                    if (changed) onTabSelected?.invoke(tabIndex)
+                }
                 performClick()
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -259,9 +252,7 @@ class LiquidGlassTabBar @JvmOverloads constructor(
 
     private fun drawTabItems(canvas: Canvas, tabW: Float, pad: Float, lensCenterX: Float) {
         val iconSize = (ICON_SIZE_DP * density).roundToInt()
-        val labelGap = LABEL_GAP_DP * density
-        val totalContentH = iconSize + labelGap + textPaint.textSize
-        val baseTop = (height - totalContentH) * HALF
+        val baseTop = (height - iconSize) * HALF
 
         for (i in items.indices) {
             val item = items[i]
@@ -285,19 +276,6 @@ class LiquidGlassTabBar @JvmOverloads constructor(
                 setBounds(iconCx - iconSize / 2, iconTop, iconCx + iconSize / 2, iconTop + iconSize)
                 draw(canvas)
             }
-
-            textPaint.color = ColorUtils.setAlphaComponent(
-                itemColor,
-                (INACTIVE_ALPHA + ((FULL_ALPHA - INACTIVE_ALPHA) * proximity)).roundToInt()
-            )
-            val labelText = TextUtils.ellipsize(
-                item.label,
-                textPaint,
-                tabW - pad,
-                TextUtils.TruncateAt.END
-            ).toString()
-            val textY = iconTop + iconSize + labelGap + textPaint.textSize * LABEL_BASELINE_SCALE
-            canvas.drawText(labelText, itemCx + pullX, textY, textPaint)
         }
     }
 }

@@ -1,6 +1,7 @@
 package org.fossify.musicplayer.helpers
 
 import android.content.Context
+import androidx.core.content.edit
 import org.fossify.commons.helpers.BaseConfig
 
 class Config(context: Context) : BaseConfig(context) {
@@ -95,6 +96,30 @@ class Config(context: Context) : BaseConfig(context) {
     var equalizerBands: String
         get() = prefs.getString(EQUALIZER_BANDS, "")!!
         set(equalizerBands) = prefs.edit().putString(EQUALIZER_BANDS, equalizerBands).apply()
+
+    var equalizerBassStrength: Int
+        get() = prefs.getInt(EQUALIZER_BASS_STRENGTH, 0)
+        set(strength) = prefs.edit { putInt(EQUALIZER_BASS_STRENGTH, strength) }
+
+    var equalizerTrebleTilt: Int
+        get() = prefs.getInt(EQUALIZER_TREBLE_TILT, 0)
+        set(tilt) = prefs.edit { putInt(EQUALIZER_TREBLE_TILT, tilt) }
+
+    var equalizerCustomPresetsJson: String
+        get() = prefs.getString(EQUALIZER_CUSTOM_PRESETS, "[]") ?: "[]"
+        set(json) = prefs.edit { putString(EQUALIZER_CUSTOM_PRESETS, json) }
+
+    var equalizerActiveCustomId: String
+        get() = prefs.getString(EQUALIZER_ACTIVE_CUSTOM_ID, "") ?: ""
+        set(id) = prefs.edit { putString(EQUALIZER_ACTIVE_CUSTOM_ID, id) }
+
+    var autoFetchLyrics: Boolean
+        get() = prefs.getBoolean(AUTO_FETCH_LYRICS, true)
+        set(enabled) = prefs.edit { putBoolean(AUTO_FETCH_LYRICS, enabled) }
+
+    var lyricsTextScale: Int
+        get() = prefs.getInt(LYRICS_TEXT_SCALE, 1)
+        set(scale) = prefs.edit { putInt(LYRICS_TEXT_SCALE, scale) }
 
     var playbackSpeed: Float
         get() = prefs.getFloat(PLAYBACK_SPEED, 1f)

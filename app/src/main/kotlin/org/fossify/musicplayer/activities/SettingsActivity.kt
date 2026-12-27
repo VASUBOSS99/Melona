@@ -2,123 +2,161 @@ package org.fossify.musicplayer.activities
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Size
+import com.bumptech.glide.request.RequestOptions
 import org.fossify.commons.dialogs.RadioGroupDialog
-import org.fossify.commons.extensions.*
+import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.getProperBackgroundColor
+import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.updateTextColors
+import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.IS_CUSTOMIZING_COLORS
-import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.isTiramisuPlus
 import org.fossify.commons.models.RadioItem
 import org.fossify.musicplayer.R
 import org.fossify.musicplayer.databinding.ActivitySettingsBinding
 import org.fossify.musicplayer.dialogs.ManageVisibleTabsDialog
 import org.fossify.musicplayer.extensions.config
+import org.fossify.musicplayer.extensions.ensureActivityNotDestroyed
+import org.fossify.musicplayer.extensions.getTrackCoverArt
+import org.fossify.musicplayer.extensions.loadGlideResource
 import org.fossify.musicplayer.extensions.sendCommand
+import org.fossify.musicplayer.extensions.toTrack
+import org.fossify.musicplayer.helpers.LiquidGlassBackdrop
+import org.fossify.musicplayer.helpers.LiquidGlassBitmapHelper
+import org.fossify.musicplayer.helpers.LiquidGlassHelper
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_ALWAYS
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_IF_UNAVAILABLE
 import org.fossify.musicplayer.helpers.SHOW_FILENAME_NEVER
 import org.fossify.musicplayer.playback.CustomCommands
+import org.fossify.musicplayer.playback.PlaybackService
 import java.util.Locale
 import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleControllerActivity() {
+    companion object {
+        private const val CARD_CORNER_DP = 24f
+        private const val BG_BLUR_RADIUS = 64f
+        private const val AMBIENT_SAMPLE_SIZE = 256
+        private const val LYRICS_SCALE_COMPACT = 0
+        private const val LYRICS_SCALE_NORMAL = 1
+        private const val LYRICS_SCALE_LARGE = 2
+    }
 
+    private var currentBackdrop: LiquidGlassBackdrop? = null
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
+        LiquidGlassBitmapHelper.applyNativeBlur(binding.settingsBgArt, BG_BLUR_RADIUS)
+        binding.settingsToolbar.setNavigationOnClickListener { finish() }
+        loadAmbientBackdrop()
     }
 
     override fun onResume() {
         super.onResume()
-        setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
-
-        setupCustomizeColors()
-        setupCustomizeWidgetColors()
-        setupUseEnglish()
-        setupLanguage()
-        setupManageExcludedFolders()
-        setupManageShownTabs()
-        setupSwapPrevNext()
-        setupShowRecommendations()
-        setupReplaceTitle()
+        val textColor = getProperTextColor()
+        binding.settingsToolbar.setTitleTextColor(textColor)
+        binding.settingsToolbar.navigationIcon?.applyColorFilter(textColor)
+        bindControls()
         updateTextColors(binding.settingsNestedScrollview)
-
-        arrayOf(binding.settingsColorCustomizationSectionLabel, binding.settingsGeneralSettingsLabel).forEach {
-            it.setTextColor(getProperPrimaryColor())
-        }
+        applyGlassTheme(currentBackdrop)
     }
 
-    private fun setupCustomizeColors() = binding.apply {
-        settingsColorCustomizationHolder.setOnClickListener {
-            startCustomizationActivity()
+    private fun bindControls() = binding.apply {
+        settingsOpenEqualizerHolder.setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, EqualizerActivity::class.java))
         }
-    }
-
-    private fun setupCustomizeWidgetColors() {
-        binding.settingsWidgetColorCustomizationHolder.setOnClickListener {
-            Intent(this, WidgetConfigureActivity::class.java).apply {
+        settingsColorCustomizationHolder.setOnClickListener { startCustomizationActivity() }
+        settingsWidgetColorCustomizationHolder.setOnClickListener {
+            Intent(this@SettingsActivity, WidgetConfigureActivity::class.java).apply {
                 putExtra(IS_CUSTOMIZING_COLORS, true)
                 startActivity(this)
             }
         }
-    }
-
-    private fun setupUseEnglish() = binding.apply {
-        settingsUseEnglishHolder.beVisibleIf((config.wasUseEnglishToggled || Locale.getDefault().language != "en") && !isTiramisuPlus())
+        settingsUseEnglishHolder.beVisibleIf(
+            (config.wasUseEnglishToggled || Locale.getDefault().language != "en") && !isTiramisuPlus()
+        )
         settingsUseEnglish.isChecked = config.useEnglish
         settingsUseEnglishHolder.setOnClickListener {
             settingsUseEnglish.toggle()
             config.useEnglish = settingsUseEnglish.isChecked
             exitProcess(0)
         }
-    }
-
-    private fun setupLanguage() = binding.apply {
         settingsLanguage.text = Locale.getDefault().displayLanguage
         settingsLanguageHolder.beVisibleIf(isTiramisuPlus())
-        settingsLanguageHolder.setOnClickListener {
-            launchChangeAppLanguageIntent()
-        }
-    }
-
-    private fun setupSwapPrevNext() = binding.apply {
+        settingsLanguageHolder.setOnClickListener { launchChangeAppLanguageIntent() }
         settingsSwapPrevNext.isChecked = config.swapPrevNext
         settingsSwapPrevNextHolder.setOnClickListener {
             settingsSwapPrevNext.toggle()
             config.swapPrevNext = settingsSwapPrevNext.isChecked
         }
-    }
-
-    private fun setupShowRecommendations() = binding.apply {
         settingsShowRecommendations.isChecked = config.showRecommendations
         settingsShowRecommendationsHolder.setOnClickListener {
             settingsShowRecommendations.toggle()
             config.showRecommendations = settingsShowRecommendations.isChecked
         }
-    }
-
-    private fun setupReplaceTitle() = binding.apply {
-        settingsShowFilename.text = getReplaceTitleText()
-        settingsShowFilenameHolder.setOnClickListener {
-            val items = arrayListOf(
-                RadioItem(SHOW_FILENAME_NEVER, getString(org.fossify.commons.R.string.never)),
-                RadioItem(SHOW_FILENAME_IF_UNAVAILABLE, getString(R.string.title_is_not_available)),
-                RadioItem(SHOW_FILENAME_ALWAYS, getString(org.fossify.commons.R.string.always))
-            )
-
-            RadioGroupDialog(this@SettingsActivity, items, config.showFilename) {
-                config.showFilename = it as Int
-                settingsShowFilename.text = getReplaceTitleText()
-                refreshQueueAndTracks()
+        settingsAutoFetchLyrics.isChecked = config.autoFetchLyrics
+        settingsAutoFetchLyricsHolder.setOnClickListener {
+            settingsAutoFetchLyrics.toggle()
+            config.autoFetchLyrics = settingsAutoFetchLyrics.isChecked
+        }
+        settingsLyricsSize.text = lyricsSizeLabel(config.lyricsTextScale)
+        settingsLyricsSizeHolder.setOnClickListener { showLyricsSizePicker() }
+        settingsShowFilename.text = replaceTitleText()
+        settingsShowFilenameHolder.setOnClickListener { showReplaceTitlePicker() }
+        settingsManageShownTabsHolder.setOnClickListener {
+            ManageVisibleTabsDialog(this@SettingsActivity) { result ->
+                if (config.showTabs != result) {
+                    config.showTabs = result
+                    withPlayer { sendCommand(CustomCommands.RELOAD_CONTENT) }
+                }
             }
+        }
+        settingsManageExcludedFoldersHolder.setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, ExcludedFoldersActivity::class.java))
         }
     }
 
-    private fun getReplaceTitleText() = getString(
+    private fun showLyricsSizePicker() {
+        val items = arrayListOf(
+            RadioItem(LYRICS_SCALE_COMPACT, getString(R.string.lyrics_size_compact)),
+            RadioItem(LYRICS_SCALE_NORMAL, getString(R.string.lyrics_size_normal)),
+            RadioItem(LYRICS_SCALE_LARGE, getString(R.string.lyrics_size_large))
+        )
+        RadioGroupDialog(this, items, config.lyricsTextScale) { selected ->
+            config.lyricsTextScale = selected as Int
+            binding.settingsLyricsSize.text = lyricsSizeLabel(config.lyricsTextScale)
+        }
+    }
+
+    private fun showReplaceTitlePicker() {
+        val items = arrayListOf(
+            RadioItem(SHOW_FILENAME_NEVER, getString(org.fossify.commons.R.string.never)),
+            RadioItem(SHOW_FILENAME_IF_UNAVAILABLE, getString(R.string.title_is_not_available)),
+            RadioItem(SHOW_FILENAME_ALWAYS, getString(org.fossify.commons.R.string.always))
+        )
+        RadioGroupDialog(this, items, config.showFilename) { selected ->
+            config.showFilename = selected as Int
+            binding.settingsShowFilename.text = replaceTitleText()
+            refreshQueueAndTracks()
+        }
+    }
+
+    private fun lyricsSizeLabel(scale: Int) = getString(
+        when (scale) {
+            LYRICS_SCALE_COMPACT -> R.string.lyrics_size_compact
+            LYRICS_SCALE_LARGE -> R.string.lyrics_size_large
+            else -> R.string.lyrics_size_normal
+        }
+    )
+
+    private fun replaceTitleText() = getString(
         when (config.showFilename) {
             SHOW_FILENAME_NEVER -> org.fossify.commons.R.string.never
             SHOW_FILENAME_IF_UNAVAILABLE -> R.string.title_is_not_available
@@ -126,23 +164,57 @@ class SettingsActivity : SimpleControllerActivity() {
         }
     )
 
-    private fun setupManageShownTabs() = binding.apply {
-        settingsManageShownTabsHolder.setOnClickListener {
-            ManageVisibleTabsDialog(this@SettingsActivity) { result ->
-                val tabsMask = config.showTabs
-                if (tabsMask != result) {
-                    config.showTabs = result
-                    withPlayer {
-                        sendCommand(CustomCommands.RELOAD_CONTENT)
+    private fun loadAmbientBackdrop() {
+        val track = PlaybackService.currentMediaItem?.toTrack()
+        val fallbackAccent = getProperPrimaryColor()
+        if (track == null) {
+            applyGlassTheme(null)
+            return
+        }
+        getTrackCoverArt(track) { coverArt ->
+            if (coverArt == null) return@getTrackCoverArt
+            loadGlideResource(
+                model = coverArt,
+                options = RequestOptions().centerCrop(),
+                size = Size(AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE),
+                onLoadFailed = {},
+                onResourceReady = { drawable ->
+                    val bmp = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
+                    val backdrop = LiquidGlassBackdrop.fromArtwork(bmp, getProperBackgroundColor(), fallbackAccent)
+                    runOnUiThread {
+                        ensureActivityNotDestroyed {
+                            binding.settingsBgArt.setImageBitmap(backdrop.blurredBitmap)
+                            applyGlassTheme(backdrop)
+                        }
                     }
                 }
-            }
+            )
         }
     }
 
-    private fun setupManageExcludedFolders() {
-        binding.settingsManageExcludedFoldersHolder.setOnClickListener {
-            startActivity(Intent(this, ExcludedFoldersActivity::class.java))
+    private fun applyGlassTheme(readyBackdrop: LiquidGlassBackdrop?) {
+        val bgColor = getProperBackgroundColor()
+        val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
+        currentBackdrop = backdrop
+        binding.settingsBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
+            bgColor,
+            backdrop.accentColor,
+            binding.settingsBgArt.drawable != null
+        )
+        listOf(
+            binding.settingsAudioCard,
+            binding.settingsAppearanceCard,
+            binding.settingsLyricsCard,
+            binding.settingsGeneralCard
+        ).forEach {
+            it.viscousPressEnabled = false
+            it.configureGlass(backdrop, backdrop.accentColor, backdrop.isDark, CARD_CORNER_DP)
         }
+        listOf(
+            binding.settingsAudioSectionLabel,
+            binding.settingsColorCustomizationSectionLabel,
+            binding.settingsLyricsSectionLabel,
+            binding.settingsGeneralSettingsLabel
+        ).forEach { it.setTextColor(backdrop.accentColor) }
     }
 }

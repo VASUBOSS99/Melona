@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Music Player</string>
+    <string name="app_launcher_name">Melona</string>
     <string name="playlist_empty">Your playlist is empty</string>
     <string name="rename_song">Rename song</string>
     <string name="rename_song_error">An error occurred during the renaming</string>
@@ -98,6 +98,48 @@
     <string name="rec_for_you">For you</string>
     <string name="rec_rediscover">Mix</string>
     <string name="queue">Queue</string>
+    <!-- Lyrics -->
+    <string name="lyrics">Lyrics</string>
+    <string name="lyrics_loading">Looking up lyrics…</string>
+    <string name="lyrics_empty">No lyrics yet for this song</string>
+    <string name="lyrics_search_online">Search lyrics</string>
+    <string name="lyrics_import_lrc">Import .lrc</string>
+    <string name="lyrics_clear">Clear lyrics</string>
+    <string name="lyrics_synced">Synced</string>
+    <string name="lyrics_plain">Plain text</string>
+    <string name="lyrics_search_hint">Song title or artist</string>
+    <string name="lyrics_saved">Lyrics saved offline</string>
+    <string name="lyrics_no_results">No matching lyrics found</string>
+    <string name="lyrics_error">Could not reach lyrics server</string>
+    <string name="auto_fetch_lyrics">Find synced lyrics online</string>
+    <string name="lyrics_text_size">Lyrics text size</string>
+    <string name="lyrics_size_compact">Compact</string>
+    <string name="lyrics_size_normal">Normal</string>
+    <string name="lyrics_size_large">Large</string>
+    <!-- Equalizer -->
+    <string name="bass">Bass</string>
+    <string name="treble">Treble</string>
+    <string name="eq_tone_controls">Tone disks</string>
+    <string name="eq_bands">Frequency bands</string>
+    <string name="eq_import_custom">Import</string>
+    <string name="eq_export_custom">Export</string>
+    <string name="eq_save_preset">Save</string>
+    <string name="eq_reset_flat">Reset</string>
+    <string name="eq_delete_preset">Delete custom preset</string>
+    <string name="eq_imported">Custom preset imported</string>
+    <string name="eq_import_failed">Could not read equalizer preset file</string>
+    <string name="eq_preset_saved">Preset saved</string>
+    <string name="eq_preset_name_hint">Preset name</string>
+    <string name="eq_exported">Preset exported</string>
+    <string name="eq_bass_not_supported">Bass boost not supported on this device</string>
+    <string name="eq_flat_name">Flat</string>
+    <string name="eq_custom_imported_prefix">Imported</string>
+    <string name="eq_db_format">%1$s dB</string>
+    <!-- Settings sections -->
+    <string name="audio_and_playback">Audio &amp; playback</string>
+    <string name="appearance_and_layout">Appearance &amp; layout</string>
+    <string name="library_and_general">Library &amp; general</string>
+    <string name="open_equalizer_summary">Bass &amp; treble disks, presets, import</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I fast-forward songs?</string>
     <string name="faq_1_text">You can click on the current or max duration texts near the seekbar, that will move the song either backward, or forward.</string>

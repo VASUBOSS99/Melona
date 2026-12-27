@@ -57,6 +57,10 @@ const val LAST_SLEEP_TIMER_SECONDS = "last_sleep_timer_seconds"
 const val SLEEP_IN_TS = "sleep_in_ts"
 const val EQUALIZER_PRESET = "EQUALIZER_PRESET"
 const val EQUALIZER_BANDS = "EQUALIZER_BANDS"
+const val EQUALIZER_BASS_STRENGTH = "EQUALIZER_BASS_STRENGTH"
+const val EQUALIZER_TREBLE_TILT = "EQUALIZER_TREBLE_TILT"
+const val EQUALIZER_CUSTOM_PRESETS = "EQUALIZER_CUSTOM_PRESETS"
+const val EQUALIZER_ACTIVE_CUSTOM_ID = "EQUALIZER_ACTIVE_CUSTOM_ID"
 const val PLAYBACK_SPEED = "PLAYBACK_SPEED"
 const val PLAYBACK_SPEED_PROGRESS = "PLAYBACK_SPEED_PROGRESS"
 const val SHOW_TABS = "show_tabs"
@@ -67,6 +71,8 @@ const val EXCLUDED_FOLDERS = "excluded_folders"
 const val SORT_PLAYLIST_PREFIX = "sort_playlist_"
 const val SHOW_RECOMMENDATIONS = "show_recommendations"
 const val RECOMMENDATIONS_EXPANDED = "recommendations_expanded"
+const val AUTO_FETCH_LYRICS = "auto_fetch_lyrics"
+const val LYRICS_TEXT_SCALE = "lyrics_text_scale"
 
 const val SEEK_INTERVAL_MS = 10000L
 const val SEEK_INTERVAL_S = 10
@@ -83,6 +89,7 @@ const val TAB_ALBUMS = 8
 const val TAB_TRACKS = 16
 const val TAB_GENRES = 32
 const val ACTIVITY_PLAYLIST_FOLDER = 64
+const val TAB_SETTINGS = 128
 
 const val FLAG_MANUAL_CACHE = 1
 const val FLAG_IS_CURRENT = 2
@@ -123,6 +130,6 @@ const val M3U_HEADER = "#EXTM3U"
 const val M3U_ENTRY = "#EXTINF:"
 const val M3U_DURATION_SEPARATOR = ","
 
-const val REPOSITORY_NAME = "Music-Player"
+const val REPOSITORY_NAME = "Melona"
 
 fun getPermissionToRequest() = if (isTiramisuPlus()) PERMISSION_READ_MEDIA_AUDIO else PERMISSION_WRITE_STORAGE

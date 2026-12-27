@@ -1,62 +1,24 @@
-# Fossify Music Player
+# Melona
 
-<img alt="Logo" src="graphics/icon.webp" width="120" />
+<img alt="Melona Logo" src="graphics/icon.webp" width="104" />
 
-<a href='https://play.google.com/store/apps/details?id=org.fossify.musicplayer'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' height=80/></a> <a href="https://f-droid.org/packages/org.fossify.musicplayer/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.svg" alt="Get it on F-Droid" height=80/></a> <a href="https://apt.izzysoft.de/fdroid/index/apk/org.fossify.musicplayer"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height=80/></a>
+Melona is a redesigned Android music player built on top of the open-source Fossify Music Player. It pairs an optical Liquid Glass interface and viscous touch physics with synced lyrics, a rotary tone-disk equalizer, and offline recommendations.
 
-Introducing Fossify Music Player – your gateway to uninterrupted musical enjoyment. Say goodbye to intrusive ads and hello to a seamless music experience
-designed to accompany you wherever you go.
+## Download test build
 
-**🚫 AD-FREE LISTENING:**  
-We understand the value of your time and the sanctity of your music experience. That's why Fossify Music Player is completely ad-free. No distractions, just
-pure musical bliss. Whether you're at home, on the go, or exploring the great outdoors, enjoy your music without interruptions.
+1. Open the [Latest Test Build release](https://github.com/VASUBOSS99/Melona/releases/tag/test-build).
+2. Download `musicplayer-19-foss-debug.apk` from **Assets**.
+3. Open the APK on your Android phone to install it. The debug package ID ends in `.debug`, so it installs side by side with the original Fossify app.
 
-**📶 OFFLINE ACCESS:**  
-Take your music with you wherever you go, even to Mars. Fossify Music Player operates offline, ensuring you can enjoy your favorite tracks anytime, anywhere,
-without needing an internet connection.
+## What's inside
 
-**🚀 LIGHTNING-FAST AND EFFICIENT:**  
-Worried about draining your battery while indulging in your favorite tunes? Despite its rich features, Fossify Music Player maintains a small app size, ensuring
-quick and hassle-free download and installation. Experience swift navigation and seamless performance while indulging in your favorite melodies.
+- **Optical Liquid Glass theme**: Adaptive light and dark glass surfaces tinted from the current album cover, with Snell edge refraction, chromatic dispersion, Fresnel rim highlights, and touch ripples. Android 13+ runs a GPU AGSL shader; Android 8–12 use a smooth Canvas shader fallback.
+- **Minimal floating dock**: A compact pill navigation bar lifted cleanly above the bottom edge with a sliding droplet lens, plus a quick Settings button at the end of the dock.
+- **Harmonized home and recommendations**: Songs-first home screen with a calm, low-clutter track list and an offline "Recommended for you" carousel aligned to the floating dock. Toggle recommendations off anytime in Settings.
+- **Synced `.lrc` lyrics**: Checks local `.lrc` files first, then optionally searches and downloads time-synced lyrics from [LRCLIB](https://lrclib.net/). Downloaded lyrics are cached locally for offline playback, and tapping any line jumps playback right there.
+- **Upgraded Equalizer with Bass & Treble disks**: Tactile rotary glass dials for Bass Boost and Treble tilt alongside the multi-band equalizer, plus preset import (Melona JSON, AutoEQ `GraphicEQ` `.txt`, and CSV frequency curves), custom preset saving, and JSON export.
+- **Redesigned Settings**: Organized Liquid Glass cards for audio, appearance, lyrics, and library controls.
 
-**🎚️ POWERFUL EQUALIZER:**  
-Elevate your listening experience with our powerful equalizer, offering a range of presets to suit every genre and audio preference. Adjust the music effects
-based on your mood, genre, or even your audio setup for an immersive sound experience.
+## Credits & license
 
-**🌙 SLEEP TIMER FOR RELAXING NIGHTS:**  
-Soothe your nights with the Sleep Timer feature. Choose your favorite tunes and let them gently fade away as you drift off to sleep. Enjoy a peaceful night's
-rest without worrying about the music playing on.
-
-**📜 PLAYLIST MANAGEMENT:**  
-Create and manage your playlists effortlessly. Organize your music library, customize track labels, and even edit song information to your liking. Shuffle,
-repeat, skip, and forward your tracks with ease.
-
-**🔒 PRIVACY ASSURED:**  
-Your privacy is our top priority. Fossify Music Player does not collect or share any user information with third parties. Enjoy peace of mind knowing that your
-the musical journey remains private and secure.
-
-**🌈 MODERN DESIGN & USER-FRIENDLY INTERFACE:**  
-Enjoy a clean, modern design with a user-friendly interface. The app features a material design and a dark theme option, providing a visually appealing and
-comfortable user experience.
-
-**🎨 CUSTOMIZABLE INTERFACE:**  
-Personalize your music experience with customizable widgets and interface colors. Control your music effortlessly from the status bar, widget, or headphone
-buttons, all tailored to your preferences.
-
-**🌐 OPEN-SOURCE TRANSPARENCY:**  
-Your privacy is a top priority. Fossify Music Player operates completely offline, completely free of ads, and does not request unnecessary permissions. Moreover,
-it is fully open-source, providing you with peace of mind, as you have access to the source code for security and privacy audits.
-
-Experience music the way it's meant to be – uninterrupted, personalized, and immersive. Download Fossify Music Player now and embark on a musical journey like
-never before.
-
-➡️ Explore more Fossify apps: https://www.fossify.org<br>
-➡️ Open-Source Code: https://www.github.com/FossifyOrg<br>
-➡️ Join the community on Reddit: https://www.reddit.com/r/Fossify<br>
-➡️ Connect on Telegram: https://t.me/Fossify
-
-<div align="center">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" width="30%">
-</div>
+Melona is forked from [Fossify Music Player](https://github.com/FossifyOrg/Music-Player) and remains open-source under the GNU General Public License v3.0 (`LICENSE`).
