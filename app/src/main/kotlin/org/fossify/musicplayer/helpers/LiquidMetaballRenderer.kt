@@ -135,6 +135,8 @@ class LiquidMetaballRenderer(context: Context) {
                 bg.r = uBackdrop.eval(uvR * uBackdropSize).r;
                 bg.g = uBackdrop.eval(uvG * uBackdropSize).g;
                 bg.b = uBackdrop.eval(uvB * uBackdropSize).b;
+                half luma = dot(bg, half3(0.299h, 0.587h, 0.114h));
+                bg = clamp(mix(half3(luma), bg, 1.78h), 0.0h, 1.0h);
 
                 half3 obsidianDark = half3(0.022, 0.032, 0.058);
                 half3 frostDark = half3(0.185, 0.225, 0.320);
@@ -142,22 +144,23 @@ class LiquidMetaballRenderer(context: Context) {
                     ? mix(obsidianDark, frostDark, half(isFrost))
                     : mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.56h, 0.36h, half(isFrost))
-                    : mix(0.32h, 0.54h, half(isFrost));
+                    ? mix(0.54h, 0.34h, half(isFrost))
+                    : mix(0.30h, 0.52h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
-                float2 lightDir = normalize(float2(-0.52, -0.85));
+                float2 lightDir = normalize(float2(-0.62, -0.78));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.18 + directSpec * 0.84 + bounceSpec * bounceSpec * 0.32);
-                float edgeLine = smoothstep(-1.8, -0.20, dist) * (0.30 + directSpec * 0.72);
+                float rimLight = fresnel * (0.14 + directSpec * 0.88 + bounceSpec * bounceSpec * 0.28);
+                float edgeLine = smoothstep(-1.5, -0.15, dist) * (0.22 + directSpec * 0.78);
 
                 float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
                 half3 prismTint = mix(half3(0.30, 0.90, 1.0), half3(1.0, 0.45, 0.88), half(prismHue));
-                half prismGain = half(fresnel * edgeLine * mix(0.64, 0.30, isFrost));
+                half prismGain = half(fresnel * edgeLine * mix(0.66, 0.32, isFrost));
 
-                half specular = half(rimLight * mix(0.64, 0.46, isFrost) + edgeLine * (uIsDark > 0.5 ? 0.52 : 0.70) + touchWave * 0.30);
-                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
+                float grain = (fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.024;
+                half specular = half(rimLight * mix(0.66, 0.46, isFrost) + edgeLine * (uIsDark > 0.5 ? 0.58 : 0.74) + touchWave * 0.30);
+                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain + half3(grain), 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }
         """.trimIndent()

@@ -139,40 +139,79 @@ class LiquidGlassOpticalRenderer(context: Context) {
                 bg.g = sG.g * 0.56h + sY.g * 0.22h + sC.g * 0.22h;
                 bg.b = sB.b * 0.68h + sC.b * 0.32h;
 
+                // Equivalent to backdrop-filter: saturate(180%)
+                half luma = dot(bg, half3(0.299h, 0.587h, 0.114h));
+                bg = clamp(mix(half3(luma), bg, 1.78h), 0.0h, 1.0h);
+
                 half3 obsidianDark = half3(0.022, 0.032, 0.058);
                 half3 frostDark = half3(0.185, 0.225, 0.320);
                 half3 darkVeil = mix(obsidianDark, frostDark, half(isFrost));
                 half3 lightVeil = mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half3 veilColor = uIsDark > 0.5 ? darkVeil : lightVeil;
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.56h, 0.36h, half(isFrost))
-                    : mix(0.32h, 0.54h, half(isFrost));
+                    ? mix(0.54h, 0.34h, half(isFrost))
+                    : mix(0.30h, 0.52h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
-                float2 lightDir = normalize(float2(-0.55, -0.82) + clamp(uVelocity * 0.0006, float2(-0.4), float2(0.4)));
+                // Crisp 1px directional specular edge: lighter top/left, softer bottom/right
+                float2 lightDir = normalize(float2(-0.62, -0.78) + clamp(uVelocity * 0.0006, float2(-0.35), float2(0.35)));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.14 + directSpec * 0.88 + bounceSpec * bounceSpec * 0.34);
-                float edgeLine = smoothstep(-1.7, -0.20, dist) * (0.30 + directSpec * 0.72);
-                float innerGlint = smoothstep(-10.0, -1.0, dist) * max(0.0, -normP.y) * mix(0.08, 0.05, isFrost);
+                float rimLight = fresnel * (0.12 + directSpec * 0.92 + bounceSpec * bounceSpec * 0.28);
+                float edgeLine = smoothstep(-1.45, -0.15, dist) * (0.20 + directSpec * 0.80);
+                float innerLip = smoothstep(-3.2, -1.2, dist) * (1.0 - smoothstep(-1.2, -0.2, dist)) * directSpec * 0.16;
+                float innerGlint = smoothstep(-12.0, -1.2, dist) * max(0.0, -normP.y) * mix(0.09, 0.06, isFrost);
                 float sheen = max(0.0, 1.0 - abs((normP.x * 0.65 + normP.y) + 0.6)) * mix(0.075, 0.045, isFrost);
 
                 // Spectral prism glint along the curved crystal bevel
                 float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
                 half3 prismTint = mix(half3(0.30, 0.90, 1.0), half3(1.0, 0.45, 0.88), half(prismHue));
-                half prismGain = half(fresnel * edgeLine * mix(0.68, 0.32, isFrost));
+                half prismGain = half(fresnel * edgeLine * mix(0.70, 0.34, isFrost));
+
+                // Subtle procedural micro-grain to eliminate banding and add tactile glass feel
+                float grainSeed = dot(fragCoord, float2(12.9898, 78.233));
+                float grain = (fract(sin(grainSeed) * 43758.5453) - 0.5) * mix(0.024, 0.032, isFrost);
 
                 half specStrength = half(mix(0.68, 0.48, isFrost));
-                half specular = half(rimLight * specStrength + edgeLine * (uIsDark > 0.5 ? 0.56 : 0.72) + sheen + innerGlint + touchWave * 0.32);
-                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
+                half specular = half(rimLight * specStrength + edgeLine * (uIsDark > 0.5 ? 0.62 : 0.78) + innerLip + sheen + innerGlint + touchWave * 0.32);
+                half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain + half3(grain), 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }
         """.trimIndent()
+
+        private const val GRAIN_TILE_SIZE = 64
+        private const val GRAIN_ALPHA_MAX = 14
+        private const val GRAIN_SEED = 42L
+        private const val WHITE_CHANNEL = 255
+        private var cachedGrainShader: android.graphics.BitmapShader? = null
+
+        private fun getGrainShader(): android.graphics.BitmapShader {
+            cachedGrainShader?.let { return it }
+            val bmp = android.graphics.Bitmap.createBitmap(
+                GRAIN_TILE_SIZE,
+                GRAIN_TILE_SIZE,
+                android.graphics.Bitmap.Config.ARGB_8888
+            )
+            val pixels = IntArray(GRAIN_TILE_SIZE * GRAIN_TILE_SIZE)
+            val rng = java.util.Random(GRAIN_SEED)
+            for (i in pixels.indices) {
+                val shade = if (rng.nextBoolean()) WHITE_CHANNEL else 0
+                val alpha = rng.nextInt(GRAIN_ALPHA_MAX)
+                pixels[i] = Color.argb(alpha, shade, shade, shade)
+            }
+            bmp.setPixels(pixels, 0, GRAIN_TILE_SIZE, 0, 0, GRAIN_TILE_SIZE, GRAIN_TILE_SIZE)
+            return android.graphics.BitmapShader(
+                bmp,
+                Shader.TileMode.REPEAT,
+                Shader.TileMode.REPEAT
+            ).also { cachedGrainShader = it }
+        }
     }
 
     private val density = context.resources.displayMetrics.density
     private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val veilPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val grainPaint = Paint().apply { shader = getGrainShader() }
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = STROKE_WIDTH_DP * density
@@ -302,6 +341,7 @@ class LiquidGlassOpticalRenderer(context: Context) {
 
         veilPaint.color = resolveFallbackVeilColor(spec, isObsidian)
         canvas.drawRect(drawRect, veilPaint)
+        canvas.drawRect(drawRect, grainPaint)
 
         if (spec.touchStrength > MIN_TOUCH_STRENGTH) {
             val causticRadius = maxOf(drawRect.width(), drawRect.height()) * CAUSTIC_RADIUS_SCALE

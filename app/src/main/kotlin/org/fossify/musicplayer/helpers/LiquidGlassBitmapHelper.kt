@@ -32,6 +32,8 @@ object LiquidGlassBitmapHelper {
     private const val FULL_BYTE_MASK = 0xFF
     private const val SHIFT_RED = 16
     private const val SHIFT_GREEN = 8
+    private const val SECONDARY_HUE_SHIFT_DEG = 46f
+    private const val TERTIARY_HUE_SHIFT_DEG = 308f
 
     fun extractBitmapFromDrawable(drawable: Drawable?): Bitmap? {
         if (drawable == null) return null
@@ -93,6 +95,63 @@ object LiquidGlassBitmapHelper {
             (greenSums[bestBucket] / totalWeight).roundToInt().coerceIn(0, FULL_BYTE_MASK),
             (blueSums[bestBucket] / totalWeight).roundToInt().coerceIn(0, FULL_BYTE_MASK)
         )
+    }
+
+    fun extractPalette(bitmap: Bitmap?, fallbackColor: Int): IntArray {
+        val defaultSecondary = shiftHue(fallbackColor, SECONDARY_HUE_SHIFT_DEG)
+        val defaultTertiary = shiftHue(fallbackColor, TERTIARY_HUE_SHIFT_DEG)
+        if (bitmap == null || bitmap.isRecycled) {
+            return intArrayOf(fallbackColor, defaultSecondary, defaultTertiary)
+        }
+
+        val scaled = Bitmap.createScaledBitmap(bitmap, SAMPLE_SIZE, SAMPLE_SIZE, true)
+        val pixels = IntArray(SAMPLE_SIZE * SAMPLE_SIZE)
+        scaled.getPixels(pixels, 0, SAMPLE_SIZE, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+        if (scaled != bitmap) scaled.recycle()
+
+        val scores = FloatArray(HUE_BUCKETS)
+        val rSum = FloatArray(HUE_BUCKETS)
+        val gSum = FloatArray(HUE_BUCKETS)
+        val bSum = FloatArray(HUE_BUCKETS)
+        val wSum = FloatArray(HUE_BUCKETS)
+        val hsv = FloatArray(HSV_ARRAY_SIZE)
+        accumulateBuckets(pixels, hsv, scores, rSum, gSum, bSum, wSum)
+
+        val ranked = (0 until HUE_BUCKETS)
+            .filter { scores[it] > 0f && wSum[it] > 0f }
+            .sortedByDescending { scores[it] }
+        val primary = ranked.getOrNull(0)?.let { bucketColor(it, rSum, gSum, bSum, wSum) } ?: fallbackColor
+        val secondary = ranked.getOrNull(1)?.let { bucketColor(it, rSum, gSum, bSum, wSum) }
+            ?: shiftHue(primary, SECONDARY_HUE_SHIFT_DEG)
+        val tertiary = ranked.getOrNull(2)?.let { bucketColor(it, rSum, gSum, bSum, wSum) }
+            ?: shiftHue(primary, TERTIARY_HUE_SHIFT_DEG)
+        return intArrayOf(primary, secondary, tertiary)
+    }
+
+    private fun accumulateBuckets(
+        pixels: IntArray,
+        hsv: FloatArray,
+        scores: FloatArray,
+        rSum: FloatArray,
+        gSum: FloatArray,
+        bSum: FloatArray,
+        wSum: FloatArray
+    ) {
+        for (pixel in pixels) {
+            if (Color.alpha(pixel) < MIN_ALPHA_VISIBLE) continue
+            Color.colorToHSV(pixel, hsv)
+            val sat = hsv[1]
+            val value = hsv[2]
+            if (sat >= MIN_SATURATION && value in MIN_VALUE..MAX_VALUE) {
+                val bucket = ((hsv[0] / HUE_DEGREES) * HUE_BUCKETS).toInt().coerceIn(0, HUE_BUCKETS - 1)
+                val weight = sat * SATURATION_WEIGHT + value
+                scores[bucket] += weight
+                rSum[bucket] += Color.red(pixel) * weight
+                gSum[bucket] += Color.green(pixel) * weight
+                bSum[bucket] += Color.blue(pixel) * weight
+                wSum[bucket] += weight
+            }
+        }
     }
 
     private fun findBestBucket(scores: FloatArray): Int {
@@ -170,4 +229,24 @@ object LiquidGlassBitmapHelper {
             view.setRenderEffect(RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP))
         }
     }
+}
+
+private const val TOP_FULL_BYTE_MASK = 0xFF
+private const val TOP_HSV_SIZE = 3
+private const val TOP_HUE_DEGREES = 360f
+
+private fun bucketColor(idx: Int, rSum: FloatArray, gSum: FloatArray, bSum: FloatArray, wSum: FloatArray): Int {
+    val total = wSum[idx]
+    return Color.rgb(
+        (rSum[idx] / total).roundToInt().coerceIn(0, TOP_FULL_BYTE_MASK),
+        (gSum[idx] / total).roundToInt().coerceIn(0, TOP_FULL_BYTE_MASK),
+        (bSum[idx] / total).roundToInt().coerceIn(0, TOP_FULL_BYTE_MASK)
+    )
+}
+
+private fun shiftHue(color: Int, degrees: Float): Int {
+    val hsv = FloatArray(TOP_HSV_SIZE)
+    Color.colorToHSV(color, hsv)
+    hsv[0] = (hsv[0] + degrees) % TOP_HUE_DEGREES
+    return Color.HSVToColor(hsv)
 }

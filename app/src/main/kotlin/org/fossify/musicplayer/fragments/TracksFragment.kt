@@ -62,6 +62,11 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
                 playTracksAt(activity, tracks, Random.nextInt(tracks.size))
             }
         }
+        listOf(
+            binding.tracksPlayAllBtn,
+            binding.tracksShuffleAllBtn,
+            binding.tracksUseFolderBtn
+        ).forEach { org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(it) }
         binding.tracksFolderChip.setOnClickListener {
             (activity as? MainActivity)?.showMusicFolderOptions()
         }

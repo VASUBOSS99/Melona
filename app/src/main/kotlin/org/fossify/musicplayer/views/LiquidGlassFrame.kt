@@ -29,8 +29,11 @@ open class LiquidGlassFrame @JvmOverloads constructor(
         private const val PRESS_SCALE_DELTA = 0.025f
         private const val NANOS_PER_SECOND = 1_000_000_000f
         private const val MAX_DT_SECONDS = 0.032f
-        private const val DEFAULT_ELEVATION_DP = 6f
+        private const val DEFAULT_ELEVATION_DP = 10f
         private const val HALF = 0.5f
+        private const val SHADOW_DARK_ALPHA = 0xCC
+        private const val SHADOW_LIGHT_ALPHA = 0x44
+        private const val SHADOW_TINT_BLEND = 0.25f
     }
 
     private val renderer = LiquidGlassOpticalRenderer(context)
@@ -65,6 +68,19 @@ open class LiquidGlassFrame @JvmOverloads constructor(
         this.accentColor = accentColor
         this.isDarkTheme = isDark
         this.cornerRadiusDp = if (isPill) PILL_CORNER_DP else cornerRadiusDp
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val shadowAlpha = if (isDark) SHADOW_DARK_ALPHA else SHADOW_LIGHT_ALPHA
+            val baseShadow = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                android.graphics.Color.BLACK,
+                shadowAlpha
+            )
+            outlineAmbientShadowColor = baseShadow
+            outlineSpotShadowColor = androidx.core.graphics.ColorUtils.blendARGB(
+                baseShadow,
+                accentColor,
+                SHADOW_TINT_BLEND
+            )
+        }
         invalidate()
     }
 

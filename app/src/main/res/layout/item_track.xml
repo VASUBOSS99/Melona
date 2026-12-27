@@ -10,15 +10,15 @@
     android:layout_marginBottom="2dp"
     android:foreground="?attr/selectableItemBackground"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
+    android:paddingStart="16dp"
     android:paddingTop="10dp"
-    android:paddingEnd="12dp"
+    android:paddingEnd="16dp"
     android:paddingBottom="10dp">
 
     <ImageView
         android:id="@+id/track_image"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:contentDescription="@string/album"
         android:visibility="gone" />
 
@@ -39,7 +39,7 @@
         android:layout_gravity="center"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="14dp">
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/track_title"
@@ -47,8 +47,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.01"
             android:maxLines="1"
-            android:textSize="15sp"
+            android:textSize="15.5sp"
             tools:text="Track title" />
 
         <org.fossify.commons.views.MyTextView
@@ -56,8 +57,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:alpha="0.65"
+            android:alpha="0.68"
             android:ellipsize="end"
+            android:letterSpacing="0.01"
             android:maxLines="1"
             android:textSize="13sp"
             tools:text="Track artist" />
@@ -70,6 +72,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:alpha="0.72"
+        android:fontFeatureSettings="tnum"
         android:paddingStart="8dp"
         android:paddingEnd="4dp"
         android:textSize="13sp"

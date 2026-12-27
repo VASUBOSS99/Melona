@@ -14,7 +14,8 @@ class LiquidGlassBackdrop private constructor(
     val blurredBitmap: Bitmap,
     val shader: BitmapShader,
     val accentColor: Int,
-    val isDark: Boolean
+    val isDark: Boolean,
+    val palette: IntArray
 ) {
     companion object {
         private const val DARK_OBSIDIAN_BG = 0xFF0C1222.toInt()
@@ -46,14 +47,15 @@ class LiquidGlassBackdrop private constructor(
             fallbackAccentColor: Int
         ): LiquidGlassBackdrop {
             val isDark = LiquidGlassHelper.isDarkThemeColor(baseBackgroundColor)
-            val accent = LiquidGlassBitmapHelper.extractAccentColor(sourceBitmap, fallbackAccentColor)
+            val palette = LiquidGlassBitmapHelper.extractPalette(sourceBitmap, fallbackAccentColor)
+            val accent = palette.firstOrNull() ?: fallbackAccentColor
             val blurred = if (sourceBitmap != null && !sourceBitmap.isRecycled) {
                 LiquidGlassBitmapHelper.createBlurredBackdrop(sourceBitmap)
             } else {
                 createNeutralBackdrop(isDark, accent)
             }
             val shader = BitmapShader(blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            return LiquidGlassBackdrop(blurred, shader, accent, isDark)
+            return LiquidGlassBackdrop(blurred, shader, accent, isDark, palette)
         }
 
         private fun createNeutralBackdrop(isDark: Boolean, accentColor: Int): Bitmap {

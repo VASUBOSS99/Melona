@@ -81,6 +81,11 @@ class SettingsActivity : SimpleControllerActivity() {
         LiquidGlassBitmapHelper.applyNativeBlur(binding.settingsBgArt, BG_BLUR_RADIUS)
         binding.settingsCloseBtn.setOnClickListener { finish() }
         binding.settingsHeroCard.setOnClickListener { showMusicFolderOptions() }
+        org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(binding.settingsCloseBtn)
+        org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+            binding.settingsHeroCard,
+            org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_CARD
+        )
         loadAmbientBackdrop()
     }
 
@@ -320,6 +325,7 @@ class SettingsActivity : SimpleControllerActivity() {
         val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
         val textColor = getProperTextColor()
         binding.settingsBgArt.setImageBitmap(backdrop.blurredBitmap)
+        binding.settingsAmbientMesh.updatePalette(backdrop.palette, backdrop.isDark)
         binding.settingsBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
             accent,

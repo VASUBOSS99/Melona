@@ -10,9 +10,14 @@
         android:id="@+id/settings_bg_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.72"
+        android:alpha="0.62"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
+
+    <org.fossify.musicplayer.views.MelonaAmbientMeshView
+        android:id="@+id/settings_ambient_mesh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <View
         android:id="@+id/settings_bg_scrim"

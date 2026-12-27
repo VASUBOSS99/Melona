@@ -342,6 +342,7 @@ class EqualizerActivity : SimpleActivity() {
         val readableAccent = LiquidGlassHelper.readableAccent(accent, backdrop.isDark)
         val textColor = getProperTextColor()
         binding.equalizerBgArt.setImageBitmap(backdrop.blurredBitmap)
+        binding.equalizerAmbientMesh.updatePalette(backdrop.palette, backdrop.isDark)
         binding.equalizerBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
             accent,
@@ -374,6 +375,7 @@ class EqualizerActivity : SimpleActivity() {
                 cornerRadius = pillRadius
                 setStroke(1, pillStroke)
             }
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(btn)
         }
     }
 }

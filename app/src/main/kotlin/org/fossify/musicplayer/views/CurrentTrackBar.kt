@@ -45,6 +45,11 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         binding.currentTrackNext.setOnClickListener {
             skipNext()
         }
+        listOf(
+            binding.currentTrackPrev,
+            binding.currentTrackPlayPause,
+            binding.currentTrackNext
+        ).forEach { org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(it) }
     }
 
     fun updateGlass(

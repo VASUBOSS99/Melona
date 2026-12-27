@@ -184,6 +184,10 @@ class TracksAdapter(
         ItemTrackBinding.bind(view).apply {
             val isSelected = selectedKeys.contains(track.hashCode())
             trackFrame.isSelected = isSelected
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                trackFrame,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_ROW
+            )
             if (isSelected) {
                 trackFrame.background = LiquidGlassHelper.createTrackRowGlass(
                     context = context,

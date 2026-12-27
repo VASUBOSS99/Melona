@@ -39,11 +39,14 @@ class LiquidSeekBar @JvmOverloads constructor(
         private const val HALF = 0.5f
         private const val HORIZONTAL_PAD_DP = 14f
         private const val TRACK_HEIGHT_REST_DP = 4f
-        private const val TRACK_HEIGHT_ACTIVE_DP = 7f
+        private const val TRACK_HEIGHT_ACTIVE_DP = 8.5f
         private const val THUMB_RADIUS_REST_DP = 8.5f
-        private const val THUMB_RADIUS_ACTIVE_DP = 13f
-        private const val TRACK_BG_ALPHA_DARK = 54
-        private const val TRACK_BG_ALPHA_LIGHT = 42
+        private const val THUMB_RADIUS_ACTIVE_DP = 13.5f
+        private const val TRACK_GLOW_ALPHA_REST = 58
+        private const val TRACK_GLOW_ALPHA_ACTIVE = 128
+        private const val GLOW_PAD_DP = 3.5f
+        private const val TRACK_BG_ALPHA_DARK = 64
+        private const val TRACK_BG_ALPHA_LIGHT = 44
         private const val VELOCITY_NORM = 2400f
         private const val MAX_STRETCH = 0.34f
         private const val NANOS_PER_SECOND = 1_000_000_000f
@@ -57,8 +60,10 @@ class LiquidSeekBar @JvmOverloads constructor(
     private val renderer = LiquidGlassOpticalRenderer(context)
     private val glassSpec = GlassDrawSpec()
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trackRect = RectF()
+    private val glowRect = RectF()
     private val fillRect = RectF()
 
     private val pressSpring = ViscousSpring(0f, ViscousSpring.STIFFNESS_SQUISH, ViscousSpring.DAMPING_SQUISH)
@@ -214,6 +219,12 @@ class LiquidSeekBar @JvmOverloads constructor(
         canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackPaint)
 
         val thumbCx = thumbXSpring.value.coerceIn(pad, width - pad)
+        val glowPad = GLOW_PAD_DP * density * (HALF + pVal * HALF)
+        val glowAlpha = (TRACK_GLOW_ALPHA_REST + (TRACK_GLOW_ALPHA_ACTIVE - TRACK_GLOW_ALPHA_REST) * pVal).toInt()
+        glowRect.set(pad, centerY - trackRadius - glowPad, thumbCx + glowPad, centerY + trackRadius + glowPad)
+        glowPaint.color = ColorUtils.setAlphaComponent(accentColor, glowAlpha)
+        canvas.drawRoundRect(glowRect, trackRadius + glowPad, trackRadius + glowPad, glowPaint)
+
         fillRect.set(pad, centerY - trackRadius, thumbCx, centerY + trackRadius)
         fillPaint.color = accentColor
         canvas.drawRoundRect(fillRect, trackRadius, trackRadius, fillPaint)

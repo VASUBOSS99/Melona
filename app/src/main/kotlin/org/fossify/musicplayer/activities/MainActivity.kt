@@ -735,6 +735,7 @@ class MainActivity : SimpleMusicActivity() {
         currentAccentColor = readableAccent
 
         binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
+        binding.mainAmbientMesh.updatePalette(backdrop.palette, backdrop.isDark)
         binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             baseBackgroundColor = bgColor,
             accentColor = resolvedAccent,

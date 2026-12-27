@@ -88,8 +88,11 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         private const val SEEK_COALESCE_INTERVAL_MS = 150L
         private const val UPDATE_INTERVAL_MS = 150L
         private const val ART_CARD_CORNER_DP = 24f
-        private const val CONTROLS_CORNER_DP = 24f
-        private const val UP_NEXT_CORNER_DP = 18f
+        private const val ART_CORNER_DP = 26f
+        private const val ART_GLOW_RADIUS_DP = 210f
+        private const val ART_GLOW_ALPHA = 178
+        private const val CONTROLS_CORNER_DP = 26f
+        private const val UP_NEXT_CORNER_DP = 20f
         private const val ART_MAX_HEIGHT_RATIO = 0.35f
         private const val BG_BLUR_RADIUS = 64f
         private const val PLAY_HOLDER_TINT_ALPHA = 128
@@ -282,8 +285,24 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         val isDark = backdrop.isDark
 
         binding.activityTrackBgArt.setImageBitmap(backdrop.blurredBitmap)
+        binding.activityTrackAmbientMesh.updatePalette(backdrop.palette, backdrop.isDark)
         binding.activityTrackBgScrim.background =
             LiquidGlassHelper.createAmbientScrimDrawable(bgColor, resolvedAccent, hasArt)
+        binding.activityTrackArtGlow.background = GradientDrawable().apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = ART_GLOW_RADIUS_DP * resources.displayMetrics.density
+            colors = intArrayOf(
+                ColorUtils.setAlphaComponent(backdrop.accentColor, ART_GLOW_ALPHA),
+                Color.TRANSPARENT
+            )
+        }
+        binding.activityTrackArtCard.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+                val radius = ART_CORNER_DP * resources.displayMetrics.density
+                outline.setRoundRect(0, 0, view.width, view.height, radius)
+            }
+        }
+        binding.activityTrackArtCard.clipToOutline = true
 
         binding.activityTrackControlsCard.configureGlass(
             backdrop = backdrop,
@@ -315,6 +334,14 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
             setColor(ColorUtils.setAlphaComponent(resolvedAccent, PLAY_HOLDER_TINT_ALPHA))
         }
         binding.activityTrackPlayPauseHolder.background = playCircleBg
+        listOf(
+            binding.activityTrackPlayPauseHolder,
+            binding.activityTrackPrevious,
+            binding.activityTrackNext,
+            binding.activityTrackQueuePill,
+            binding.activityTrackLyricsPill,
+            binding.activityTrackEqualizerPill
+        ).forEach { org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(it) }
 
         binding.activityTrackFormatBadge.setTextColor(textColor)
         binding.activityTrackSpeed.setTextColor(textColor)

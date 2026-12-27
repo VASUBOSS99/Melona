@@ -165,7 +165,7 @@
     <string name="folder_picker_unavailable">No folder picker available on this device</string>
     <string name="search_melona_hint">Search Melona…</string>
     <string name="clear_search">Clear search</string>
-    <string name="settings_hero_subtitle">v2.0.0 · Liquid Glass · Tap for music folder</string>
+    <string name="settings_hero_subtitle">v2.1.0 · Liquid Glass · Tap for music folder</string>
     <string name="quick_play">Quick play</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I fast-forward songs?</string>

@@ -94,6 +94,10 @@ class RecommendedTracksAdapter(
                 }
             }
 
+            org.fossify.musicplayer.helpers.MicroSpringHelper.attachSpringPress(
+                recTrackCard,
+                org.fossify.musicplayer.helpers.MicroSpringHelper.SCALE_CARD
+            )
             recTrackCard.setOnClickListener {
                 val adapterPos = holder.bindingAdapterPosition
                 if (adapterPos != RecyclerView.NO_POSITION) {
