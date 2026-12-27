@@ -26,6 +26,7 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         private const val PROGRESS_MAX = 1000
         private const val TRACK_BG_ALPHA_DARK = 48
         private const val TRACK_BG_ALPHA_LIGHT = 36
+        private const val ART_CORNER_DP = 10f
     }
 
     private val binding by viewBinding(ViewCurrentTrackBarBinding::bind)
@@ -94,7 +95,7 @@ class CurrentTrackBar(context: Context, attributeSet: AttributeSet) : RelativeLa
         binding.currentTrackLabel.text = track.title
         binding.currentTrackArtist.text = artist
         binding.currentTrackArtist.beVisibleIf(artist.isNotEmpty())
-        val cornerRadius = resources.getDimension(org.fossify.commons.R.dimen.rounded_corner_radius_small).toInt()
+        val cornerRadius = (ART_CORNER_DP * resources.displayMetrics.density).toInt()
         val currentTrackPlaceholder =
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, context.getProperTextColor())
         val options = RequestOptions()

@@ -4,7 +4,8 @@
     android:id="@+id/equalizer_band_holder"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="4dp">
+    android:minHeight="48dp"
+    android:paddingVertical="6dp">
 
     <org.fossify.commons.views.MyTextView
         android:id="@+id/equalizer_band_label"
@@ -15,7 +16,7 @@
         android:ems="4"
         android:fontFamily="sans-serif-medium"
         android:gravity="start"
-        android:textSize="12sp"
+        android:textSize="13.5sp"
         tools:text="60 Hz" />
 
     <org.fossify.commons.views.MySeekBar
@@ -23,8 +24,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="6dp"
         android:layout_toEndOf="@+id/equalizer_band_label"
-        android:paddingVertical="8dp" />
+        android:paddingVertical="10dp" />
 
 </RelativeLayout>

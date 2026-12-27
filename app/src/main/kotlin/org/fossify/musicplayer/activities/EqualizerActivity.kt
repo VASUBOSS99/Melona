@@ -41,7 +41,11 @@ import kotlin.math.roundToInt
 @androidx.annotation.OptIn(UnstableApi::class)
 class EqualizerActivity : SimpleActivity() {
     companion object {
-        private const val CARD_CORNER_DP = 24f
+        private const val CARD_CORNER_DP = 26f
+        private const val CLOSE_CORNER_DP = 22f
+        private const val PILL_CORNER_DP = 21f
+        private const val PILL_FILL_ALPHA = 54
+        private const val PILL_STROKE_ALPHA = 112
         private const val BG_BLUR_RADIUS = 64f
         private const val AMBIENT_SAMPLE_SIZE = 256
         private const val MAX_BASS_STRENGTH = 1000
@@ -59,6 +63,7 @@ class EqualizerActivity : SimpleActivity() {
     private var customPresets = mutableListOf<CustomEqPreset>()
     private var pendingExportJson: String = ""
     private var currentBackdrop: LiquidGlassBackdrop? = null
+    private var hasArtworkBackdrop = false
 
     private val binding by viewBinding(ActivityEqualizerBinding::inflate)
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -79,10 +84,11 @@ class EqualizerActivity : SimpleActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        LiquidGlassHelper.syncPreferences(this)
         setupEdgeToEdge(padBottomSystem = listOf(binding.equalizerNestedScrollview))
         setupMaterialScrollListener(binding.equalizerNestedScrollview, binding.equalizerAppbar)
         LiquidGlassBitmapHelper.applyNativeBlur(binding.equalizerBgArt, BG_BLUR_RADIUS)
-        binding.equalizerToolbar.setNavigationOnClickListener { finish() }
+        binding.equalizerCloseBtn.setOnClickListener { finish() }
         customPresets = EqualizerPresetHelper.loadCustomPresets(config)
         if (!SimpleEqualizer.isReady()) {
             toast(org.fossify.commons.R.string.unknown_error_occurred)
@@ -96,10 +102,7 @@ class EqualizerActivity : SimpleActivity() {
     override fun onResume() {
         super.onResume()
         LiquidGlassHelper.syncPreferences(this)
-        val textColor = getProperTextColor()
-        binding.equalizerToolbar.setTitleTextColor(textColor)
-        binding.equalizerToolbar.navigationIcon?.applyColorFilter(textColor)
-        applyGlassTheme(currentBackdrop)
+        applyGlassTheme(if (hasArtworkBackdrop) currentBackdrop else null)
     }
 
     private fun initEqualizer(equalizer: Equalizer) {
@@ -299,22 +302,30 @@ class EqualizerActivity : SimpleActivity() {
         val track = PlaybackService.currentMediaItem?.toTrack()
         val fallbackAccent = getProperPrimaryColor()
         if (track == null) {
+            hasArtworkBackdrop = false
             applyGlassTheme(null)
             return
         }
         getTrackCoverArt(track) { coverArt ->
-            if (coverArt == null) return@getTrackCoverArt
+            if (coverArt == null) {
+                hasArtworkBackdrop = false
+                runOnUiThread { applyGlassTheme(null) }
+                return@getTrackCoverArt
+            }
             loadGlideResource(
                 model = coverArt,
                 options = RequestOptions().centerCrop(),
                 size = Size(AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE),
-                onLoadFailed = {},
+                onLoadFailed = {
+                    hasArtworkBackdrop = false
+                    runOnUiThread { applyGlassTheme(null) }
+                },
                 onResourceReady = { drawable ->
                     val bmp = LiquidGlassBitmapHelper.extractBitmapFromDrawable(drawable)
                     val backdrop = LiquidGlassBackdrop.fromArtwork(bmp, getProperBackgroundColor(), fallbackAccent)
                     runOnUiThread {
                         ensureActivityNotDestroyed {
-                            binding.equalizerBgArt.setImageBitmap(backdrop.blurredBitmap)
+                            hasArtworkBackdrop = bmp != null
                             applyGlassTheme(backdrop)
                         }
                     }
@@ -328,26 +339,41 @@ class EqualizerActivity : SimpleActivity() {
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
         currentBackdrop = backdrop
         val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
+        val readableAccent = LiquidGlassHelper.readableAccent(accent, backdrop.isDark)
         val textColor = getProperTextColor()
+        binding.equalizerBgArt.setImageBitmap(backdrop.blurredBitmap)
         binding.equalizerBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
             accent,
-            binding.equalizerBgArt.drawable != null
+            hasArtwork = hasArtworkBackdrop
         )
+        binding.equalizerHeaderTitle.setTextColor(textColor)
+        binding.equalizerCloseIcon.applyColorFilter(textColor)
+        binding.equalizerCloseBtn.configureGlass(backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP)
         listOf(binding.equalizerToneCard, binding.equalizerPresetCard, binding.equalizerBandsCard).forEach {
             it.viscousPressEnabled = false
             it.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
         }
-        binding.equalizerBassDisk.configureTheme(accent, textColor, backdrop.isDark)
-        binding.equalizerTrebleDisk.configureTheme(accent, textColor, backdrop.isDark)
-        listOf(binding.equalizerToneTitle, binding.equalizerBandsTitle).forEach { it.setTextColor(accent) }
+        binding.equalizerBassDisk.configureTheme(readableAccent, textColor, backdrop.isDark)
+        binding.equalizerTrebleDisk.configureTheme(readableAccent, textColor, backdrop.isDark)
+        listOf(binding.equalizerToneTitle, binding.equalizerBandsTitle).forEach { it.setTextColor(readableAccent) }
         binding.equalizerPreset.setTextColor(textColor)
         binding.equalizerPresetChevron.applyColorFilter(textColor)
+        val pillRadius = PILL_CORNER_DP * resources.displayMetrics.density
+        val pillFill = androidx.core.graphics.ColorUtils.setAlphaComponent(readableAccent, PILL_FILL_ALPHA)
+        val pillStroke = androidx.core.graphics.ColorUtils.setAlphaComponent(readableAccent, PILL_STROKE_ALPHA)
         listOf(
             binding.equalizerImportBtn,
             binding.equalizerSaveBtn,
             binding.equalizerExportBtn,
             binding.equalizerResetBtn
-        ).forEach { it.setTextColor(accent) }
+        ).forEach { btn ->
+            btn.setTextColor(textColor)
+            btn.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(pillFill)
+                cornerRadius = pillRadius
+                setStroke(1, pillStroke)
+            }
+        }
     }
 }

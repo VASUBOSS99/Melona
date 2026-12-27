@@ -40,16 +40,16 @@ class LiquidGlassTabBar @JvmOverloads constructor(
     companion object {
         private const val HALF = 0.5f
         private const val TWO = 2f
-        private const val CAPSULE_ELEVATION_DP = 10f
-        private const val CAPSULE_PADDING_DP = 4f
-        private const val LENS_PADDING_DP = 2f
-        private const val ICON_SIZE_DP = 20f
-        private const val INACTIVE_ALPHA = 172
+        private const val CAPSULE_ELEVATION_DP = 12f
+        private const val CAPSULE_PADDING_DP = 5f
+        private const val LENS_PADDING_DP = 3f
+        private const val ICON_SIZE_DP = 25f
+        private const val INACTIVE_ALPHA = 188
         private const val VELOCITY_STRETCH_NORM = 3800f
         private const val MAX_VELOCITY_STRETCH = 0.28f
         private const val PRESS_LENS_GROWTH = 0.06f
-        private const val MAGNET_LIFT_DP = 1.8f
-        private const val MAGNET_PULL_DP = 2.0f
+        private const val MAGNET_LIFT_DP = 2.0f
+        private const val MAGNET_PULL_DP = 2.2f
         private const val NANOS_PER_SECOND = 1_000_000_000f
         private const val MAX_DT_SECONDS = 0.032f
         private const val PILL_CORNER_DP = 999f

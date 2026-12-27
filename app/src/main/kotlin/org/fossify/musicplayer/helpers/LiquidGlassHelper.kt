@@ -17,6 +17,10 @@ object LiquidGlassHelper {
     private const val ACCENT_ICE = 0xFFE8EEF5.toInt()
 
     private const val DARK_LUMINANCE_THRESHOLD = 0.5
+    private const val READABLE_DARK_MIN_LUM = 0.38
+    private const val READABLE_LIGHT_MAX_LUM = 0.45
+    private const val LIFT_TO_WHITE = 0.52f
+    private const val DROP_TO_BLACK = 0.38f
     private const val ROW_CORNER_DP = 14f
     private const val BORDER_WIDTH_DP = 1f
 
@@ -67,6 +71,17 @@ object LiquidGlassHelper {
             ACCENT_MODE_AMBER -> ACCENT_AMBER
             ACCENT_MODE_ICE -> ACCENT_ICE
             else -> DEFAULT_MELONA_ACCENT
+        }
+    }
+
+    fun readableAccent(accentColor: Int, isDark: Boolean): Int {
+        val luminance = ColorUtils.calculateLuminance(accentColor)
+        return when {
+            isDark && luminance < READABLE_DARK_MIN_LUM ->
+                ColorUtils.blendARGB(accentColor, Color.WHITE, LIFT_TO_WHITE)
+            !isDark && luminance > READABLE_LIGHT_MAX_LUM ->
+                ColorUtils.blendARGB(accentColor, Color.BLACK, DROP_TO_BLACK)
+            else -> accentColor
         }
     }
 

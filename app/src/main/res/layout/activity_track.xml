@@ -52,20 +52,20 @@
                 android:id="@+id/activity_track_art_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="28dp"
+                android:layout_marginStart="20dp"
                 android:layout_marginTop="4dp"
-                android:layout_marginEnd="28dp"
-                android:elevation="12dp"
+                android:layout_marginEnd="20dp"
+                android:elevation="16dp"
                 app:layout_constraintBottom_toTopOf="@+id/activity_track_controls_card"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/activity_track_appbar"
-                app:layout_constraintVertical_bias="0.45">
+                app:layout_constraintVertical_bias="0.48">
 
                 <ImageView
                     android:id="@+id/activity_track_image"
                     android:layout_width="match_parent"
-                    android:layout_height="260dp"
+                    android:layout_height="324dp"
                     android:adjustViewBounds="true"
                     android:contentDescription="@string/album"
                     android:scaleType="centerCrop"
@@ -214,7 +214,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
 
                     <org.fossify.musicplayer.views.MarqueeTextView
                         android:id="@+id/activity_track_title"
@@ -224,42 +224,42 @@
                         android:fontFamily="sans-serif-bold"
                         android:gravity="start"
                         android:scrollHorizontally="true"
-                        android:textSize="22sp"
+                        android:textSize="25sp"
                         tools:text="505" />
 
                     <org.fossify.musicplayer.views.MarqueeTextView
                         android:id="@+id/activity_track_artist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:alpha="0.68"
+                        android:layout_marginTop="3dp"
+                        android:alpha="0.72"
                         android:fadingEdge="horizontal"
                         android:gravity="start"
                         android:scrollHorizontally="true"
-                        android:textSize="15sp"
+                        android:textSize="16.5sp"
                         tools:text="Arctic Monkeys" />
 
                     <org.fossify.musicplayer.views.LiquidSeekBar
                         android:id="@+id/activity_track_progressbar"
                         android:layout_width="match_parent"
-                        android:layout_height="34dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_height="38dp"
+                        android:layout_marginTop="14dp" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp">
+                        android:layout_marginTop="6dp">
 
                         <org.fossify.commons.views.MyTextView
                             android:id="@+id/activity_track_progress_current"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.72"
+                            android:alpha="0.78"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:maxLines="1"
                             android:padding="6dp"
                             android:text="00:00"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -267,7 +267,7 @@
                         <org.fossify.musicplayer.views.LiquidGlassFrame
                             android:id="@+id/activity_track_speed_click_area"
                             android:layout_width="wrap_content"
-                            android:layout_height="28dp"
+                            android:layout_height="34dp"
                             android:clickable="true"
                             android:focusable="true"
                             app:layout_constraintBottom_toBottomOf="parent"
@@ -280,24 +280,24 @@
                                 android:layout_height="match_parent"
                                 android:gravity="center"
                                 android:orientation="horizontal"
-                                android:paddingHorizontal="12dp">
+                                android:paddingHorizontal="14dp">
 
                                 <org.fossify.commons.views.MyTextView
                                     android:id="@+id/activity_track_format_badge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:alpha="0.80"
+                                    android:alpha="0.88"
                                     android:fontFamily="sans-serif-medium"
                                     android:letterSpacing="0.06"
-                                    android:textSize="10.5sp"
+                                    android:textSize="11.5sp"
                                     tools:text="MP3" />
 
                                 <ImageView
                                     android:id="@+id/activity_track_speed_icon"
-                                    android:layout_width="13dp"
-                                    android:layout_height="13dp"
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
                                     android:layout_marginStart="8dp"
-                                    android:alpha="0.76"
+                                    android:alpha="0.80"
                                     android:contentDescription="@string/playback_speed"
                                     android:src="@drawable/ic_playback_speed_vector" />
 
@@ -305,9 +305,9 @@
                                     android:id="@+id/activity_track_speed"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
+                                    android:layout_marginStart="4dp"
                                     android:fontFamily="sans-serif-medium"
-                                    android:textSize="11sp"
+                                    android:textSize="12sp"
                                     tools:text="1x" />
 
                             </LinearLayout>
@@ -317,12 +317,12 @@
                             android:id="@+id/activity_track_progress_max"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.72"
+                            android:alpha="0.78"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:maxLines="1"
                             android:padding="6dp"
                             android:text="00:00"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -332,7 +332,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:clipChildren="false"
                         android:clipToPadding="false"
                         android:gravity="center"
@@ -340,11 +340,11 @@
 
                         <ImageView
                             android:id="@+id/activity_track_toggle_shuffle"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/enable_shuffle"
-                            android:padding="10dp"
+                            android:padding="11dp"
                             android:src="@drawable/ic_shuffle_vector" />
 
                         <org.fossify.musicplayer.views.LiquidDropletCluster
@@ -357,27 +357,27 @@
 
                             <ImageView
                                 android:id="@+id/activity_track_previous"
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
-                                android:layout_marginEnd="10dp"
+                                android:layout_width="58dp"
+                                android:layout_height="58dp"
+                                android:layout_marginEnd="12dp"
                                 android:clickable="true"
                                 android:contentDescription="@string/previous"
                                 android:focusable="true"
-                                android:padding="12dp"
+                                android:padding="14dp"
                                 android:src="@drawable/ic_previous_vector" />
 
                             <FrameLayout
                                 android:id="@+id/activity_track_play_pause_holder"
-                                android:layout_width="64dp"
-                                android:layout_height="64dp"
-                                android:layout_marginEnd="10dp"
+                                android:layout_width="74dp"
+                                android:layout_height="74dp"
+                                android:layout_marginEnd="12dp"
                                 android:clickable="true"
                                 android:focusable="true">
 
                                 <com.airbnb.lottie.LottieAnimationView
                                     android:id="@+id/activity_track_play_pause"
-                                    android:layout_width="34dp"
-                                    android:layout_height="34dp"
+                                    android:layout_width="40dp"
+                                    android:layout_height="40dp"
                                     android:layout_gravity="center"
                                     android:contentDescription="@string/playpause"
                                     android:scaleType="fitCenter"
@@ -389,23 +389,23 @@
 
                             <ImageView
                                 android:id="@+id/activity_track_next"
-                                android:layout_width="50dp"
-                                android:layout_height="50dp"
+                                android:layout_width="58dp"
+                                android:layout_height="58dp"
                                 android:clickable="true"
                                 android:contentDescription="@string/next"
                                 android:focusable="true"
-                                android:padding="12dp"
+                                android:padding="14dp"
                                 android:src="@drawable/ic_next_vector" />
 
                         </org.fossify.musicplayer.views.LiquidDropletCluster>
 
                         <ImageView
                             android:id="@+id/activity_track_playback_setting"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/repeat_song"
-                            android:padding="10dp"
+                            android:padding="11dp"
                             android:src="@drawable/ic_repeat_playlist_vector" />
 
                     </LinearLayout>
@@ -415,24 +415,24 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:gravity="center">
 
                         <LinearLayout
                             android:id="@+id/activity_track_queue_pill"
                             android:layout_width="wrap_content"
-                            android:layout_height="34dp"
+                            android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
+                            android:paddingHorizontal="14dp">
 
                             <ImageView
                                 android:id="@+id/activity_track_queue_icon"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_queue_vector" />
 
@@ -440,28 +440,28 @@
                                 android:id="@+id/activity_track_queue_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/queue"
-                                android:textSize="12sp" />
+                                android:textSize="13sp" />
 
                         </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/activity_track_lyrics_pill"
                             android:layout_width="wrap_content"
-                            android:layout_height="34dp"
+                            android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
+                            android:paddingHorizontal="14dp">
 
                             <ImageView
                                 android:id="@+id/activity_track_lyrics_icon"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_lyrics_vector" />
 
@@ -469,27 +469,27 @@
                                 android:id="@+id/activity_track_lyrics_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/lyrics"
-                                android:textSize="12sp" />
+                                android:textSize="13sp" />
 
                         </LinearLayout>
 
                         <LinearLayout
                             android:id="@+id/activity_track_equalizer_pill"
                             android:layout_width="wrap_content"
-                            android:layout_height="34dp"
+                            android:layout_height="40dp"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
+                            android:paddingHorizontal="14dp">
 
                             <ImageView
                                 android:id="@+id/activity_track_equalizer_icon"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_equalizer_vector" />
 
@@ -497,10 +497,10 @@
                                 android:id="@+id/activity_track_equalizer_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/equalizer"
-                                android:textSize="12sp" />
+                                android:textSize="13sp" />
 
                         </LinearLayout>
 

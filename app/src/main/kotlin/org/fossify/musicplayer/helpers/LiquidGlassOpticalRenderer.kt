@@ -38,23 +38,23 @@ class GlassDrawSpec {
 class LiquidGlassOpticalRenderer(context: Context) {
     companion object {
         private const val MIN_RADIUS_PX = 1f
-        private const val STROKE_WIDTH_DP = 1.15f
-        private const val OBSIDIAN_VEIL_COLOR = 0xFF0A0F1D.toInt()
+        private const val STROKE_WIDTH_DP = 1.25f
+        private const val OBSIDIAN_VEIL_COLOR = 0xFF070B16.toInt()
         private const val FROST_DARK_VEIL_COLOR = 0xFF28344E.toInt()
         private const val LIGHT_VEIL_COLOR = 0xFFF7F9FD.toInt()
-        private const val OBSIDIAN_ALPHA_DARK = 148
-        private const val FROST_ALPHA_DARK = 116
+        private const val OBSIDIAN_ALPHA_DARK = 172
+        private const val FROST_ALPHA_DARK = 104
         private const val OBSIDIAN_ALPHA_LIGHT = 148
-        private const val FROST_ALPHA_LIGHT = 196
-        private const val OBSIDIAN_RIM_HIGH = 196
-        private const val FROST_RIM_HIGH = 152
-        private const val DARK_RIM_LOW = 32
-        private const val LIGHT_RIM_HIGH = 240
+        private const val FROST_ALPHA_LIGHT = 192
+        private const val OBSIDIAN_RIM_HIGH = 220
+        private const val FROST_RIM_HIGH = 166
+        private const val DARK_RIM_LOW = 38
+        private const val LIGHT_RIM_HIGH = 244
         private const val LIGHT_RIM_LOW = 88
-        private const val PRISM_CYAN = 0xFF7BE8FF.toInt()
-        private const val PRISM_MAGENTA = 0xFFFF88E8.toInt()
-        private const val PRISM_RIM_ALPHA_OBSIDIAN = 128
-        private const val PRISM_RIM_ALPHA_FROST = 68
+        private const val PRISM_CYAN = 0xFF66EAFF.toInt()
+        private const val PRISM_MAGENTA = 0xFFFF78E6.toInt()
+        private const val PRISM_RIM_ALPHA_OBSIDIAN = 156
+        private const val PRISM_RIM_ALPHA_FROST = 84
         private const val FALLBACK_ZOOM_OBSIDIAN = 1.14f
         private const val FALLBACK_ZOOM_FROST = 1.07f
         private const val CAUSTIC_RADIUS_SCALE = 0.65f
@@ -100,26 +100,26 @@ class LiquidGlassOpticalRenderer(context: Context) {
                     : (q.x > q.y ? float2(sgn.x, 0.0) : float2(0.0, sgn.y));
 
                 float isFrost = step(0.5, uGlassStyle);
-                float rimBand = clamp(min(uHalfSize.x, uHalfSize.y) * mix(0.62, 0.52, isFrost), 16.0, 42.0);
+                float rimBand = clamp(min(uHalfSize.x, uHalfSize.y) * mix(0.56, 0.46, isFrost), 14.0, 38.0);
                 float edgeT = clamp(1.0 + dist / rimBand, 0.0, 1.0);
                 // Convex meniscus bending profile: realistic optical steepening at bevel
                 float curve = 1.0 - sqrt(max(0.0, 1.0 - edgeT * edgeT));
-                float fresnel = pow(edgeT, 1.85);
+                float fresnel = pow(edgeT, 2.25);
 
                 float2 toTouch = fragCoord - uTouch;
                 float touchDist = length(toTouch);
-                float touchWave = exp(-touchDist * 0.017) * uTouchStrength;
-                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -18.0;
+                float touchWave = exp(-touchDist * 0.015) * uTouchStrength;
+                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -20.0;
 
                 float2 normP = p / max(uHalfSize, float2(1.0));
-                float2 centerBend = normP * mix(-11.0, -5.5, isFrost);
-                float bendPower = mix(38.0, 24.0, isFrost);
+                float2 centerBend = normP * mix(-14.0, -7.0, isFrost);
+                float bendPower = mix(48.0, 30.0, isFrost);
                 float2 refractPx = normal * (curve * bendPower) + centerBend + ripple;
                 float2 winPos = fragCoord + uWindowOffset;
 
                 // Prism warp chromatic dispersion across 5 spectral samples
-                float prismAmt = mix(8.2, 4.4, isFrost) * (0.35 + edgeT * 0.65);
-                float2 dispPx = normal * prismAmt + normP * mix(2.2, 1.0, isFrost);
+                float prismAmt = mix(11.0, 5.8, isFrost) * (0.28 + edgeT * 0.72);
+                float2 dispPx = normal * prismAmt + normP * mix(2.6, 1.2, isFrost);
                 float2 invWin = 1.0 / max(uWindowSize, float2(1.0));
 
                 float2 uvR = clamp((winPos + refractPx + dispPx) * invWin, 0.004, 0.996);
@@ -139,30 +139,31 @@ class LiquidGlassOpticalRenderer(context: Context) {
                 bg.g = sG.g * 0.56h + sY.g * 0.22h + sC.g * 0.22h;
                 bg.b = sB.b * 0.68h + sC.b * 0.32h;
 
-                half3 obsidianDark = half3(0.038, 0.052, 0.088);
-                half3 frostDark = half3(0.205, 0.245, 0.340);
+                half3 obsidianDark = half3(0.022, 0.032, 0.058);
+                half3 frostDark = half3(0.185, 0.225, 0.320);
                 half3 darkVeil = mix(obsidianDark, frostDark, half(isFrost));
                 half3 lightVeil = mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half3 veilColor = uIsDark > 0.5 ? darkVeil : lightVeil;
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.46h, 0.42h, half(isFrost))
-                    : mix(0.32h, 0.56h, half(isFrost));
+                    ? mix(0.56h, 0.36h, half(isFrost))
+                    : mix(0.32h, 0.54h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
                 float2 lightDir = normalize(float2(-0.55, -0.82) + clamp(uVelocity * 0.0006, float2(-0.4), float2(0.4)));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.18 + directSpec * 0.78 + bounceSpec * bounceSpec * 0.28);
-                float edgeLine = smoothstep(-2.0, -0.25, dist) * (0.28 + directSpec * 0.72);
-                float sheen = max(0.0, 1.0 - abs((normP.x * 0.6 + normP.y) + 0.55)) * mix(0.09, 0.05, isFrost);
+                float rimLight = fresnel * (0.14 + directSpec * 0.88 + bounceSpec * bounceSpec * 0.34);
+                float edgeLine = smoothstep(-1.7, -0.20, dist) * (0.30 + directSpec * 0.72);
+                float innerGlint = smoothstep(-10.0, -1.0, dist) * max(0.0, -normP.y) * mix(0.08, 0.05, isFrost);
+                float sheen = max(0.0, 1.0 - abs((normP.x * 0.65 + normP.y) + 0.6)) * mix(0.075, 0.045, isFrost);
 
-                // Subtle spectral prism glint along the curved edge
+                // Spectral prism glint along the curved crystal bevel
                 float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
-                half3 prismTint = mix(half3(0.35, 0.88, 1.0), half3(1.0, 0.48, 0.86), half(prismHue));
-                half prismGain = half(fresnel * edgeLine * mix(0.52, 0.26, isFrost));
+                half3 prismTint = mix(half3(0.30, 0.90, 1.0), half3(1.0, 0.45, 0.88), half(prismHue));
+                half prismGain = half(fresnel * edgeLine * mix(0.68, 0.32, isFrost));
 
-                half specStrength = half(mix(0.62, 0.44, isFrost));
-                half specular = half(rimLight * specStrength + edgeLine * (uIsDark > 0.5 ? 0.46 : 0.68) + sheen + touchWave * 0.30);
+                half specStrength = half(mix(0.68, 0.48, isFrost));
+                half specular = half(rimLight * specStrength + edgeLine * (uIsDark > 0.5 ? 0.56 : 0.72) + sheen + innerGlint + touchWave * 0.32);
                 half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }

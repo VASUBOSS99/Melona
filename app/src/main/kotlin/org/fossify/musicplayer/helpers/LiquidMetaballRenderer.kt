@@ -114,18 +114,18 @@ class LiquidMetaballRenderer(context: Context) {
                     : float2(0.0, -1.0);
 
                 float isFrost = step(0.5, uGlassStyle);
-                float edgeT = clamp(1.0 + dist / mix(28.0, 22.0, isFrost), 0.0, 1.0);
+                float edgeT = clamp(1.0 + dist / mix(26.0, 20.0, isFrost), 0.0, 1.0);
                 float curve = 1.0 - sqrt(max(0.0, 1.0 - edgeT * edgeT));
-                float fresnel = pow(edgeT, 1.85);
+                float fresnel = pow(edgeT, 2.2);
 
                 float2 toTouch = fragCoord - uTouch;
                 float touchDist = length(toTouch);
-                float touchWave = exp(-touchDist * 0.016) * uTouchStrength;
-                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -16.0;
+                float touchWave = exp(-touchDist * 0.015) * uTouchStrength;
+                float2 ripple = (touchDist > 0.5 ? (toTouch / touchDist) : float2(0.0)) * touchWave * -18.0;
 
-                float2 refractPx = normal * (curve * mix(36.0, 24.0, isFrost)) + ripple;
+                float2 refractPx = normal * (curve * mix(44.0, 28.0, isFrost)) + ripple;
                 float2 winPos = fragCoord + uWindowOffset;
-                float2 dispPx = normal * (edgeT * mix(7.2, 3.8, isFrost));
+                float2 dispPx = normal * (edgeT * mix(9.6, 4.8, isFrost));
 
                 float2 uvR = clamp((winPos + refractPx + dispPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
                 float2 uvG = clamp((winPos + refractPx) / max(uWindowSize, float2(1.0)), 0.004, 0.996);
@@ -136,27 +136,27 @@ class LiquidMetaballRenderer(context: Context) {
                 bg.g = uBackdrop.eval(uvG * uBackdropSize).g;
                 bg.b = uBackdrop.eval(uvB * uBackdropSize).b;
 
-                half3 obsidianDark = half3(0.038, 0.052, 0.088);
-                half3 frostDark = half3(0.205, 0.245, 0.340);
+                half3 obsidianDark = half3(0.022, 0.032, 0.058);
+                half3 frostDark = half3(0.185, 0.225, 0.320);
                 half3 veilColor = uIsDark > 0.5
                     ? mix(obsidianDark, frostDark, half(isFrost))
                     : mix(half3(0.90, 0.92, 0.96), half3(0.985, 0.990, 1.0), half(isFrost));
                 half veilAlpha = uIsDark > 0.5
-                    ? mix(0.46h, 0.42h, half(isFrost))
-                    : mix(0.32h, 0.56h, half(isFrost));
+                    ? mix(0.56h, 0.36h, half(isFrost))
+                    : mix(0.32h, 0.54h, half(isFrost));
                 half3 tinted = mix(bg, mix(veilColor, half3(uTint.rgb), half(uTint.a)), veilAlpha);
 
                 float2 lightDir = normalize(float2(-0.52, -0.85));
                 float directSpec = max(0.0, dot(normal, lightDir));
                 float bounceSpec = max(0.0, dot(normal, -lightDir));
-                float rimLight = fresnel * (0.22 + directSpec * 0.74 + bounceSpec * bounceSpec * 0.28);
-                float edgeLine = smoothstep(-2.2, -0.25, dist) * (0.28 + directSpec * 0.70);
+                float rimLight = fresnel * (0.18 + directSpec * 0.84 + bounceSpec * bounceSpec * 0.32);
+                float edgeLine = smoothstep(-1.8, -0.20, dist) * (0.30 + directSpec * 0.72);
 
                 float prismHue = clamp(0.5 + 0.5 * (normal.x - normal.y), 0.0, 1.0);
-                half3 prismTint = mix(half3(0.35, 0.88, 1.0), half3(1.0, 0.48, 0.86), half(prismHue));
-                half prismGain = half(fresnel * edgeLine * mix(0.50, 0.24, isFrost));
+                half3 prismTint = mix(half3(0.30, 0.90, 1.0), half3(1.0, 0.45, 0.88), half(prismHue));
+                half prismGain = half(fresnel * edgeLine * mix(0.64, 0.30, isFrost));
 
-                half specular = half(rimLight * mix(0.56, 0.42, isFrost) + edgeLine * (uIsDark > 0.5 ? 0.44 : 0.66) + touchWave * 0.28);
+                half specular = half(rimLight * mix(0.64, 0.46, isFrost) + edgeLine * (uIsDark > 0.5 ? 0.52 : 0.70) + touchWave * 0.30);
                 half3 finalRgb = clamp(tinted + half3(specular) + prismTint * prismGain, 0.0h, 1.0h);
                 return half4(finalRgb * half(mask), half(mask));
             }

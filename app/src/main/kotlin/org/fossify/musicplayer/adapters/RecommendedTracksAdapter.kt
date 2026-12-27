@@ -28,15 +28,15 @@ class RecommendedTracksAdapter(
 ) : RecyclerView.Adapter<RecommendedTracksAdapter.ViewHolder>() {
 
     companion object {
-        private const val CARD_CORNER_DP = 14f
-        private const val ART_CORNER_DP = 8f
+        private const val CARD_CORNER_DP = 16f
+        private const val ART_CORNER_DP = 10f
         private const val STROKE_DP = 1f
-        private const val DARK_CARD_BG = 0xFF141824.toInt()
+        private const val DARK_CARD_BG = 0xFF0E1424.toInt()
         private const val LIGHT_CARD_BG = 0xFFFFFFFF.toInt()
-        private const val DARK_SURFACE_ALPHA = 132
+        private const val DARK_SURFACE_ALPHA = 148
         private const val LIGHT_SURFACE_ALPHA = 192
-        private const val DARK_BORDER_ALPHA = 26
-        private const val LIGHT_BORDER_ALPHA = 130
+        private const val DARK_BORDER_ALPHA = 48
+        private const val LIGHT_BORDER_ALPHA = 140
     }
 
     private var textColor = activity.getProperTextColor()
@@ -57,6 +57,7 @@ class RecommendedTracksAdapter(
         val track = item.track
         val density = holder.itemView.resources.displayMetrics.density
         val isDark = LiquidGlassHelper.isDarkThemeColor(baseBgColor)
+        val badgeColor = LiquidGlassHelper.readableAccent(accentColor, isDark)
 
         holder.binding.apply {
             val surfaceBase = if (isDark) DARK_CARD_BG else LIGHT_CARD_BG
@@ -77,7 +78,7 @@ class RecommendedTracksAdapter(
             recTrackArtist.text = track.artist
             recTrackArtist.setTextColor(textColor)
             recTrackBadge.text = activity.getString(item.reasonRes)
-            recTrackBadge.setTextColor(accentColor)
+            recTrackBadge.setTextColor(badgeColor)
 
             val placeholder = activity.resources.getBiggerPlaceholder(textColor)
             val options = RequestOptions()

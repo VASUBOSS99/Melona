@@ -277,6 +277,7 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksStatusCard.viscousPressEnabled = false
         binding.tracksStatusCard.configureGlass(backdrop, accent, isDark, STATUS_CORNER_DP)
 
+        val readableAccent = LiquidGlassHelper.readableAccent(accent, isDark)
         val buttonTextColor = if (LiquidGlassHelper.isDarkThemeColor(accent)) Color.WHITE else Color.BLACK
         binding.tracksUseFolderBtn.background = GradientDrawable().apply {
             setColor(ColorUtils.setAlphaComponent(accent, BUTTON_FILL_ALPHA))
@@ -284,8 +285,8 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         }
         binding.tracksUseFolderLabel.setTextColor(buttonTextColor)
         binding.tracksUseFolderIcon.applyColorFilter(buttonTextColor)
-        binding.tracksFolderChipLabel.setTextColor(accent)
-        binding.tracksFolderChipIcon.applyColorFilter(accent)
+        binding.tracksFolderChipLabel.setTextColor(readableAccent)
+        binding.tracksFolderChipIcon.applyColorFilter(readableAccent)
         binding.tracksPlaceholder.setTextColor(textColor)
         binding.tracksStatusSubtitle.setTextColor(textColor)
 
@@ -293,8 +294,8 @@ class TracksFragment(context: Context, attributeSet: AttributeSet) : MyViewPager
         binding.tracksSummarySubtitle.setTextColor(textColor)
         binding.tracksPlayAllLabel.setTextColor(textColor)
         binding.tracksPlayAllIcon.applyColorFilter(textColor)
-        binding.tracksShuffleAllLabel.setTextColor(accent)
-        binding.tracksShuffleAllIcon.applyColorFilter(accent)
+        binding.tracksShuffleAllLabel.setTextColor(readableAccent)
+        binding.tracksShuffleAllIcon.applyColorFilter(readableAccent)
 
         binding.tracksRecommendationsCard.viscousPressEnabled = false
         binding.tracksRecommendationsCard.configureGlass(backdrop, accent, isDark, SUMMARY_CORNER_DP)

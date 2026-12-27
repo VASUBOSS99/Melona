@@ -50,7 +50,8 @@ import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleControllerActivity() {
     companion object {
-        private const val CARD_CORNER_DP = 24f
+        private const val CARD_CORNER_DP = 26f
+        private const val CLOSE_CORNER_DP = 22f
         private const val BG_BLUR_RADIUS = 64f
         private const val AMBIENT_SAMPLE_SIZE = 256
         private const val LYRICS_SCALE_COMPACT = 0
@@ -78,7 +79,8 @@ class SettingsActivity : SimpleControllerActivity() {
         setupEdgeToEdge(padBottomSystem = listOf(binding.settingsNestedScrollview))
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
         LiquidGlassBitmapHelper.applyNativeBlur(binding.settingsBgArt, BG_BLUR_RADIUS)
-        binding.settingsToolbar.setNavigationOnClickListener { finish() }
+        binding.settingsCloseBtn.setOnClickListener { finish() }
+        binding.settingsHeroCard.setOnClickListener { showMusicFolderOptions() }
         loadAmbientBackdrop()
     }
 
@@ -86,8 +88,8 @@ class SettingsActivity : SimpleControllerActivity() {
         super.onResume()
         LiquidGlassHelper.syncPreferences(this)
         val textColor = getProperTextColor()
-        binding.settingsToolbar.setTitleTextColor(textColor)
-        binding.settingsToolbar.navigationIcon?.applyColorFilter(textColor)
+        binding.settingsHeaderTitle.setTextColor(textColor)
+        binding.settingsCloseIcon.applyColorFilter(textColor)
         bindControls()
         updateTextColors(binding.settingsNestedScrollview)
         applyGlassTheme(if (hasArtworkBackdrop) currentBackdrop else null)
@@ -316,12 +318,18 @@ class SettingsActivity : SimpleControllerActivity() {
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, getProperPrimaryColor())
         currentBackdrop = backdrop
         val accent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
+        val textColor = getProperTextColor()
         binding.settingsBgArt.setImageBitmap(backdrop.blurredBitmap)
         binding.settingsBgScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
             bgColor,
             accent,
             hasArtwork = hasArtworkBackdrop
         )
+        binding.settingsHeaderTitle.setTextColor(textColor)
+        binding.settingsCloseIcon.applyColorFilter(textColor)
+        binding.settingsCloseBtn.configureGlass(backdrop, accent, backdrop.isDark, CLOSE_CORNER_DP)
+        binding.settingsHeroCard.viscousPressEnabled = false
+        binding.settingsHeroCard.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
         listOf(
             binding.settingsAudioCard,
             binding.settingsAppearanceCard,
@@ -331,11 +339,5 @@ class SettingsActivity : SimpleControllerActivity() {
             it.viscousPressEnabled = false
             it.configureGlass(backdrop, accent, backdrop.isDark, CARD_CORNER_DP)
         }
-        listOf(
-            binding.settingsAudioSectionLabel,
-            binding.settingsColorCustomizationSectionLabel,
-            binding.settingsLyricsSectionLabel,
-            binding.settingsGeneralSettingsLabel
-        ).forEach { it.setTextColor(accent) }
     }
 }

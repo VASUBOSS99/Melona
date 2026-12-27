@@ -7,8 +7,14 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Size
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.media3.common.MediaItem
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.request.RequestOptions
@@ -41,8 +47,10 @@ import java.io.FileOutputStream
 
 class MainActivity : SimpleMusicActivity() {
     companion object {
-        private const val SLEEP_CARD_CORNER_DP = 16f
-        private const val AMBIENT_BLUR_RADIUS = 45f
+        private const val SLEEP_CARD_CORNER_DP = 18f
+        private const val SEARCH_CORNER_DP = 27f
+        private const val HINT_ALPHA = 158
+        private const val AMBIENT_BLUR_RADIUS = 48f
         private const val AMBIENT_SAMPLE_SIZE = 128
         private const val FOLDER_ACTION_PICK = 1
         private const val FOLDER_ACTION_ALL = 2
@@ -56,7 +64,7 @@ class MainActivity : SimpleMusicActivity() {
     private var storedMusicFolder = ""
     private var storedShowRecommendations = true
 
-    override var isSearchBarEnabled = true
+    override var isSearchBarEnabled = false
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
     private val pickMusicFolderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -72,16 +80,13 @@ class MainActivity : SimpleMusicActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         appLaunched(BuildConfig.APPLICATION_ID)
-        setupOptionsMenu()
-        refreshMenuItems()
-        setupEdgeToEdge(
-            padBottomImeAndSystem = buildList {
-                add(binding.mainTabsContainer)
-                if (getVisibleTabs().size == 1) {
-                    add(binding.currentTrackBar.root)
-                }
-            }
-        )
+        setupGlassSearchBar()
+        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainBottomDockStack))
+        ViewCompat.setOnApplyWindowInsetsListener(binding.viewPager) { view, insets ->
+            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.updatePadding(top = topInset)
+            insets
+        }
         storeStateVariables()
         setupTabs()
         setupCurrentTrackBar(binding.currentTrackBar.root)
@@ -111,21 +116,22 @@ class MainActivity : SimpleMusicActivity() {
         }
 
         LiquidGlassHelper.syncPreferences(this)
-        updateMenuColors()
         updateTextColors(binding.mainHolder)
         val properTextColor = getProperTextColor()
         val properPrimaryColor = getProperPrimaryColor()
         val accent = LiquidGlassHelper.resolveAccentColor(this, properPrimaryColor)
         val isDark = LiquidGlassHelper.isDarkThemeColor(getProperBackgroundColor())
+        val readableAccent = LiquidGlassHelper.readableAccent(accent, isDark)
 
-        binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, accent, isDark)
+        binding.mainTabsHolder.updateTheme(currentGlassBackdrop, properTextColor, readableAccent, isDark)
         binding.sleepTimerHolder.configureGlass(currentGlassBackdrop, accent, isDark, SLEEP_CARD_CORNER_DP)
         binding.sleepTimerStop.applyColorFilter(properTextColor)
-        binding.loadingProgressBar.setIndicatorColor(accent)
-        binding.loadingProgressBar.trackColor = accent.adjustAlpha(LOWER_ALPHA)
+        styleGlassSearchBar(currentGlassBackdrop, properTextColor, accent, isDark)
+        binding.loadingProgressBar.setIndicatorColor(readableAccent)
+        binding.loadingProgressBar.trackColor = readableAccent.adjustAlpha(LOWER_ALPHA)
 
         getAllFragments().forEach {
-            it.setupColors(properTextColor, accent)
+            it.setupColors(properTextColor, readableAccent)
         }
 
         if (storedExcludedFolders != config.excludedFolders.hashCode() ||
@@ -163,62 +169,89 @@ class MainActivity : SimpleMusicActivity() {
     }
 
     override fun onBackPressedCompat(): Boolean {
-        return if (binding.mainMenu.isSearchOpen) {
-            binding.mainMenu.closeSearch()
+        return if (binding.mainSearchInput.text?.isNotEmpty() == true) {
+            binding.mainSearchInput.setText("")
+            hideKeyboard()
             true
         } else {
             false
         }
     }
 
-    private fun refreshMenuItems(position: Int = binding.viewPager.currentItem) {
-        binding.mainMenu.requireToolbar().menu.apply {
-            val tab = getVisibleTabs()[position]
-            val isPlaylistFragment = tab == TAB_PLAYLISTS
-            findItem(R.id.create_new_playlist).isVisible = isPlaylistFragment
-            findItem(R.id.create_playlist_from_folder).isVisible = isPlaylistFragment
-            findItem(R.id.import_playlist).isVisible = isPlaylistFragment
-            findItem(R.id.more_apps_from_us).isVisible =
+    private fun setupGlassSearchBar() {
+        binding.mainGlassSearchBar.viscousPressEnabled = false
+        binding.mainSearchInput.doAfterTextChanged { editable ->
+            val text = editable?.toString().orEmpty()
+            binding.mainSearchClear.beVisibleIf(text.isNotEmpty())
+            if (text.isEmpty()) {
+                getAllFragments().forEach { it.onSearchClosed() }
+            } else {
+                getCurrentFragment()?.onSearchQueryChanged(text)
+            }
+        }
+        binding.mainSearchClear.setOnClickListener {
+            binding.mainSearchInput.setText("")
+            hideKeyboard()
+        }
+        binding.mainActionSort.setOnClickListener { showSortingDialog() }
+        binding.mainActionEqualizer.setOnClickListener { launchEqualizer() }
+        binding.mainActionMore.setOnClickListener { showOverflowMenu() }
+    }
+
+    private fun showOverflowMenu() {
+        val popup = PopupMenu(this, binding.mainActionMore)
+        popup.menuInflater.inflate(R.menu.menu_main, popup.menu)
+        val tab = getVisibleTabs()[binding.viewPager.currentItem]
+        val isPlaylistTab = tab == TAB_PLAYLISTS
+        popup.menu.apply {
+            findItem(R.id.sort)?.isVisible = false
+            findItem(R.id.equalizer)?.isVisible = false
+            findItem(R.id.create_new_playlist)?.isVisible = isPlaylistTab
+            findItem(R.id.create_playlist_from_folder)?.isVisible = isPlaylistTab
+            findItem(R.id.import_playlist)?.isVisible = isPlaylistTab
+            findItem(R.id.more_apps_from_us)?.isVisible =
                 resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)
         }
+        popup.setOnMenuItemClickListener { menuItem ->
+            handleMenuSelection(menuItem.itemId)
+        }
+        popup.show()
     }
 
-    private fun setupOptionsMenu() {
-        binding.mainMenu.requireToolbar().inflateMenu(R.menu.menu_main)
-        binding.mainMenu.toggleHideOnScroll(false)
-        binding.mainMenu.setupMenu()
-
-        binding.mainMenu.onSearchClosedListener = {
-            getAllFragments().forEach {
-                it.onSearchClosed()
-            }
+    private fun handleMenuSelection(itemId: Int): Boolean {
+        when (itemId) {
+            R.id.sort -> showSortingDialog()
+            R.id.rescan_media -> refreshAllFragments(showProgress = true, forceDeepScan = true)
+            R.id.sleep_timer -> showSleepTimer()
+            R.id.create_new_playlist -> createNewPlaylist()
+            R.id.create_playlist_from_folder -> createPlaylistFromFolder()
+            R.id.import_playlist -> tryImportPlaylist()
+            R.id.equalizer -> launchEqualizer()
+            R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
+            R.id.settings -> launchSettings()
+            R.id.about -> launchAbout()
+            else -> return false
         }
-
-        binding.mainMenu.onSearchTextChangedListener = { text ->
-            getCurrentFragment()?.onSearchQueryChanged(text)
-        }
-
-        binding.mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.sort -> showSortingDialog()
-                R.id.rescan_media -> refreshAllFragments(showProgress = true, forceDeepScan = true)
-                R.id.sleep_timer -> showSleepTimer()
-                R.id.create_new_playlist -> createNewPlaylist()
-                R.id.create_playlist_from_folder -> createPlaylistFromFolder()
-                R.id.import_playlist -> tryImportPlaylist()
-                R.id.equalizer -> launchEqualizer()
-                R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
-                R.id.settings -> launchSettings()
-                R.id.about -> launchAbout()
-                else -> return@setOnMenuItemClickListener false
-            }
-            return@setOnMenuItemClickListener true
-        }
+        return true
     }
 
-    private fun updateMenuColors() {
-        binding.mainMenu.updateColors()
+    private fun styleGlassSearchBar(
+        backdrop: LiquidGlassBackdrop?,
+        textColor: Int,
+        accentColor: Int,
+        isDark: Boolean
+    ) {
+        binding.mainGlassSearchBar.configureGlass(backdrop, accentColor, isDark, SEARCH_CORNER_DP)
+        binding.mainSearchInput.setTextColor(textColor)
+        binding.mainSearchInput.setHintTextColor(ColorUtils.setAlphaComponent(textColor, HINT_ALPHA))
+        binding.mainSearchIcon.applyColorFilter(textColor)
+        binding.mainSearchClear.applyColorFilter(textColor)
+        binding.mainActionSort.applyColorFilter(textColor)
+        binding.mainActionEqualizer.applyColorFilter(textColor)
+        binding.mainActionMore.applyColorFilter(textColor)
     }
+
+    private fun getCurrentSearchQuery(): String = binding.mainSearchInput.text?.toString().orEmpty()
 
     private fun storeStateVariables() {
         config.apply {
@@ -321,7 +354,6 @@ class MainActivity : SimpleMusicActivity() {
                 getAllFragments().forEach {
                     it.finishActMode()
                 }
-                refreshMenuItems(position)
             }
         })
         val startPage = config.lastUsedViewPagerPage.coerceIn(0, (getVisibleTabs().size - 1).coerceAtLeast(0))
@@ -352,7 +384,7 @@ class MainActivity : SimpleMusicActivity() {
                 binding.viewPager.currentItem = position
                 binding.viewPager.post {
                     getAdapter()?.getFragmentAt(position)?.onSearchQueryChanged(
-                        text = binding.mainMenu.getCurrentQuery()
+                        text = getCurrentSearchQuery()
                     )
                 }
             }
@@ -698,8 +730,9 @@ class MainActivity : SimpleMusicActivity() {
         val bgColor = getProperBackgroundColor()
         val backdrop = readyBackdrop ?: LiquidGlassBackdrop.fromArtwork(null, bgColor, fallbackAccent)
         val resolvedAccent = LiquidGlassHelper.resolveAccentColor(this, backdrop.accentColor)
+        val readableAccent = LiquidGlassHelper.readableAccent(resolvedAccent, backdrop.isDark)
         currentGlassBackdrop = backdrop
-        currentAccentColor = resolvedAccent
+        currentAccentColor = readableAccent
 
         binding.mainAmbientArt.setImageBitmap(backdrop.blurredBitmap)
         binding.mainAmbientScrim.background = LiquidGlassHelper.createAmbientScrimDrawable(
@@ -708,11 +741,12 @@ class MainActivity : SimpleMusicActivity() {
             hasArtwork = hasArt
         )
 
-        binding.currentTrackBar.root.updateGlass(backdrop, resolvedAccent, backdrop.isDark)
-        binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), resolvedAccent, backdrop.isDark)
+        binding.currentTrackBar.root.updateGlass(backdrop, readableAccent, backdrop.isDark)
+        binding.mainTabsHolder.updateTheme(backdrop, getProperTextColor(), readableAccent, backdrop.isDark)
         binding.sleepTimerHolder.configureGlass(backdrop, resolvedAccent, backdrop.isDark, SLEEP_CARD_CORNER_DP)
+        styleGlassSearchBar(backdrop, getProperTextColor(), resolvedAccent, backdrop.isDark)
         getAllFragments().forEach {
-            it.setupGlassBackdrop(backdrop, resolvedAccent)
+            it.setupGlassBackdrop(backdrop, readableAccent)
         }
     }
 }

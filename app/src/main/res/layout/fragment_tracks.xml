@@ -15,9 +15,9 @@
             android:id="@+id/tracks_summary_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp"
+            android:layout_marginEnd="16dp"
             android:layout_marginBottom="8dp"
             android:visibility="gone"
             tools:visibility="visible">
@@ -28,7 +28,8 @@
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="10dp">
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -40,58 +41,49 @@
                         android:id="@+id/tracks_summary_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
+                        android:fontFamily="sans-serif-bold"
                         android:text="@string/your_library"
-                        android:textSize="16sp" />
+                        android:textSize="18sp" />
 
-                    <LinearLayout
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/tracks_summary_subtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:alpha="0.78"
+                        android:textSize="12sp"
+                        tools:text="80 Tracks · 76 Albums" />
+
+                    <LinearLayout
+                        android:id="@+id/tracks_folder_chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:paddingEnd="8dp"
+                        android:paddingVertical="2dp">
+
+                        <ImageView
+                            android:id="@+id/tracks_folder_chip_icon"
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_folders_vector" />
 
                         <org.fossify.commons.views.MyTextView
-                            android:id="@+id/tracks_summary_subtitle"
+                            android:id="@+id/tracks_folder_chip_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.72"
-                            android:textSize="11sp"
-                            tools:text="42 Tracks · 8 Albums" />
-
-                        <LinearLayout
-                            android:id="@+id/tracks_folder_chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="4dp"
-                            android:paddingVertical="2dp">
-
-                            <ImageView
-                                android:id="@+id/tracks_folder_chip_icon"
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_folders_vector" />
-
-                            <org.fossify.commons.views.MyTextView
-                                android:id="@+id/tracks_folder_chip_label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="3dp"
-                                android:ellipsize="end"
-                                android:fontFamily="sans-serif-medium"
-                                android:maxLines="1"
-                                android:maxWidth="104dp"
-                                android:text="@string/all_folders"
-                                android:textSize="11sp" />
-
-                        </LinearLayout>
+                            android:layout_marginStart="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="@string/all_folders"
+                            android:textSize="12sp" />
 
                     </LinearLayout>
 
@@ -106,18 +98,18 @@
                     <LinearLayout
                         android:id="@+id/tracks_play_all_btn"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="38dp"
                         android:layout_marginEnd="6dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="10dp">
+                        android:paddingHorizontal="12dp">
 
                         <ImageView
                             android:id="@+id/tracks_play_all_icon"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_play_vector" />
 
@@ -125,27 +117,27 @@
                             android:id="@+id/tracks_play_all_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
+                            android:layout_marginStart="5dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/play_all"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
 
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/tracks_shuffle_all_btn"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="38dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="10dp">
+                        android:paddingHorizontal="12dp">
 
                         <ImageView
                             android:id="@+id/tracks_shuffle_all_icon"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_shuffle_vector" />
 
@@ -153,10 +145,10 @@
                             android:id="@+id/tracks_shuffle_all_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
+                            android:layout_marginStart="5dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/shuffle_all"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
 
                     </LinearLayout>
 
@@ -269,10 +261,10 @@
             android:id="@+id/tracks_recommendations_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="4dp"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="10dp"
             android:visibility="gone"
             tools:visibility="visible">
 
